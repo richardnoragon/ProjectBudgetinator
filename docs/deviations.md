@@ -25,7 +25,7 @@ match what the Constitution currently specifies or mandates.
 | DEV-004 | §6.6, §8.4, §9 | Stale `.lock` file detection not implemented; silently ignored | `open` |
 | DEV-005 | §5, §6.5 | `src/exceptions/` module structure does not match §5/§6.5 mandate | `resolved` |
 | DEV-008 | §5 | `src/config/` has non-canonical structure; mandated modules absent, 6 non-canonical modules present | `resolved` |
-| DEV-009 | §5, §8.4 | `src/core/` has non-canonical structure; mandated modules absent, 5 non-canonical modules present | `open` |
+| DEV-009 | §5, §8.4 | `src/core/` has non-canonical structure; mandated modules absent, 5 non-canonical modules present | `resolved` |
 | DEV-010 | §5 | `src/auth/` contains 5 extra modules absent from §5 architecture tree | `open` |
 | DEV-011 | §5 | `src/services/` non-canonical structure; `backup_service.py` absent, 4 non-canonical modules present | `open` |
 | DEV-012 | §5 | `src/database/` present; §5 mandates `src/db/` with different name and stub structure | `open` |
@@ -127,7 +127,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview), §8.4 (Startup Integrity & Heal) |
 | **Description** | The §5 architecture tree specifies four canonical modules in `src/core/`: `template.py` (template schema definition & validation), `workbook.py` (open/save/import xlsx; sole owner of in-memory state), `mask_engine.py` (cross-table propagation rules), and `error.py` (QApplication.notify override; sys.excepthook; crash dialog). §8.4 additionally mandates `heal.py` (containing the `HealEvent` class) as a Ph1 deliverable. None of these five files exist. What currently exists: `diagnostics.py`, `excel_service.py`, `initialize.py`, `preferences.py`, `project.py`, `__init__.py` — all absent from the §5 tree. |
 | **Rationale** | Pre-constitution inheritance. `src/core/` was populated with domain logic modules before the §5 architecture tree was ratified. The mandated four-module (plus `heal.py`) structure was defined in the constitution after these files existed. |
-| **Resolution status** | `open` — The five mandated modules (`template.py`, `workbook.py`, `mask_engine.py`, `error.py`, `heal.py`) must be created before the **Ph1 gate** (§12). The five non-canonical modules must be either incorporated into the canonical structure, migrated, or removed, with all call sites updated accordingly. Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/core/` canonical modules item). |
+| **Resolution status** | `resolved` — M5 (milestone 5) created all five mandated modules: `heal.py` (HealEvent dataclass + HealLog), `error.py` (App.notify override + crash_dialog), `template.py` (Template skeleton with SHA-256 integrity), `workbook.py` (open/save/.lock management), `mask_engine.py` (Ph1 functional passthrough — no NotImplementedError). Five non-canonical modules retained with rationale: `diagnostics.py`, `excel_service.py`, `initialize.py`, `project.py` (no external callers; pending future cleanup); `preferences.py` (caller: `src/main.py` lines 294, 310 — `PreferencesManager` — pending M9/M10 main.py refactor). `src/core/__init__.py` updated to export all canonical symbols alongside legacy. Resolved 2026-M5. |
 
 ---
 
