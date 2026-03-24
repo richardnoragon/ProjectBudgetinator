@@ -13,16 +13,20 @@ import logging
 from dataclasses import dataclass
 from enum import Enum
 
-# Import custom exceptions
+# Import canonical exceptions (§6.5 hierarchy)
 from ..exceptions import (
-    BudgetError,
-    BudgetFormatError,
-    BudgetDataError,
-    WorksheetAccessError,
-    CellAccessError,
-    StyleApplicationError,
-    handle_budget_exception
+    ProjectBudgetinatorError,
+    WorkbookError,
+    ValidationError,
+    handle_budget_exception,
 )
+# Backward-compat aliases kept until M7 call-site cleanup
+BudgetError = ProjectBudgetinatorError
+BudgetFormatError = WorkbookError
+BudgetDataError = ValidationError
+WorksheetAccessError = WorkbookError
+CellAccessError = WorkbookError
+StyleApplicationError = WorkbookError
 
 try:
     from openpyxl import Workbook
