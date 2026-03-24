@@ -1,15 +1,14 @@
-# ProjectBudgetinator — Ph1 Implementation Plan
+# ProjectBudgetinator — Phase 1 Implementation Plan
 
-**Target release tag**: `v0.1.0-alpha.2`  
-**Current release**: `v0.1.0-alpha.1`  
+**Target version**: `v0.1.0-alpha.2`  
 **Target branch**: `develop` (feature branches merged per §6.1 and §6.8)  
-**Plan date**: 2026-03-23  
-**Plan author**: Richard Noragon + AI pair programmer (§P-10)
+**Gate tag**: `v0.1.0-alpha.2` (applied to `master` after all milestones pass)  
+**Reference documents**:
+- `docs/CONSTITUTION.md` — authoritative specification (§ references throughout)
+- `docs/deviations.md` — active deviation log (DEV-NNN references throughout)
+- `docs/OPEN_ITEMS.md` — deferred decisions and pending deliverables (section names cited)
 
-**Reference documents** (all items below are cross-referenced to these three sources):
-- `docs/CONSTITUTION.md` — authoritative specification, `v0.1.0-alpha.1`, 2026-03-21
-- `docs/deviations.md` — deviation log, entries DEV-001 through DEV-015
-- `docs/OPEN_ITEMS.md` — deferred decisions and pending deliverables, updated 2026-03-23
+**Plan status**: ACTIVE — Ph1 in progress (activated 2026-03-24 after `v0.1.0-alpha.1` gate on `master`)
 
 ---
 
