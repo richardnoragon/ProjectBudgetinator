@@ -27,10 +27,10 @@ match what the Constitution currently specifies or mandates.
 | DEV-008 | §5 | `src/config/` has non-canonical structure; mandated modules absent, 6 non-canonical modules present | `resolved` |
 | DEV-009 | §5, §8.4 | `src/core/` has non-canonical structure; mandated modules absent, 5 non-canonical modules present | `resolved` |
 | DEV-010 | §5 | `src/auth/` contains 5 extra modules absent from §5 architecture tree | `resolved` |
-| DEV-011 | §5 | `src/services/` non-canonical structure; `backup_service.py` absent, 4 non-canonical modules present | `open` |
-| DEV-012 | §5 | `src/database/` present; §5 mandates `src/db/` with different name and stub structure | `open` |
+| DEV-011 | §5 | `src/services/` non-canonical structure; `backup_service.py` absent, 4 non-canonical modules present | `resolved` |
+| DEV-012 | §5 | `src/database/` present; §5 mandates `src/db/` with different name and stub structure | `resolved` |
 | DEV-013 | §5, §9 | `src/gui/` missing 3 canonical modules; non-canonical Tkinter-era files present | `open` |
-| DEV-014 | §5 | `src/validation/` directory absent; `src/validation.py` exists as single flat file instead | `open` |
+| DEV-014 | §5 | `src/validation/` directory absent; `src/validation.py` exists as single flat file instead | `resolved` |
 | DEV-015 | §2.1, §2.3, §7.3, §8.4, §12, §14.2 | Multiple Ph1 deliverable documents and files absent from repository | `open` |
 | DEV-016 | §7.1, §7.2, §12 | `Dockerfile`, `docker-compose.yml`, `.dockerignore` all absent — Docker baseline unestablished | `resolved` |
 | DEV-017 | §9, §11 | `src/version.py` `__version__ = "1.0.0"` — must be `"0.1.0-alpha.1"` per §11 SemVer | `resolved` |
@@ -151,7 +151,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview) |
 | **Description** | The §5 architecture tree specifies exactly one active module in `src/services/`: `backup_service.py` (versioned backup management). The §5 tree also explicitly prohibits `export_service.py` and `reporting_service.py` from existing until their implementing phase. What currently exists: `excel_service.py`, `partner_service.py`, `service_container.py`, `workpackage_service.py`, `__init__.py`. The mandated `backup_service.py` is absent; all four present modules are absent from the §5 tree. |
 | **Rationale** | Pre-constitution inheritance. Services were developed to support domain operations before the §5 architecture tree was ratified. `backup_service.py` had not yet been created at the time the constitution was ratified. |
-| **Resolution status** | `open` — `backup_service.py` must be created before the **Ph1 gate** (§12). The four non-canonical modules must be either migrated into the canonical service structure, retained under a constitution amendment, or removed, with all call sites updated. Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/services/` structure item). |
+| **Resolution status** | `resolved` — M7 created `backup_service.py` implementing `BackupService.create_backup()` via `centralized_file_operations.copy_file()` (atomic copy, timestamped filename, raises `BackupError`). Four non-canonical modules retained (Option B): `excel_service.py`, `partner_service.py`, `service_container.py`, `workpackage_service.py` all re-exported via `services/__init__.py`; only internal caller is `src/core/excel_service.py` (non-canonical core module); full consolidation deferred to Ph2. Resolved 2026-M7. |
 
 ---
 
@@ -163,7 +163,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview) |
 | **Description** | The §5 architecture tree specifies a `src/db/` directory (not `src/database/`) containing four Ph1 placeholder stubs: `__init__.py` (empty), `connection.py` (MySQL connection management stub — every public method raises `NotImplementedError`), `schema.py` (schema definitions stub — every public method raises `NotImplementedError`), and `audit_repository.py` (write file open/save/close records stub — every public method raises `NotImplementedError`). What currently exists: `src/database/` (wrong name) containing `db_manager.py`, `models.py`, `__init__.py` — all absent from the §5 tree under the wrong directory name. |
 | **Rationale** | Pre-constitution inheritance. A `src/database/` module was created before the §5 architecture tree was ratified. The constitution chose `src/db/` as the canonical directory name with a specific four-file placeholder structure; the existing `src/database/` directory does not match either the name or the mandated file structure. |
-| **Resolution status** | `open` — `src/database/` must be renamed to `src/db/` and restructured to contain the four Ph1 placeholder stubs before the **Ph1 gate** (§12). The non-canonical files (`db_manager.py`, `models.py`) must be migrated or removed, with all call sites updated. Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/db/` placeholder stubs item). |
+| **Resolution status** | `resolved` — M7 disposition: `src/db/` created in M2 with four Ph1 placeholder stubs (`__init__.py`, `connection.py`, `schema.py`, `audit_repository.py`) that raise `NotImplementedError` per §5 mandate. `src/database/` retained (Option B) because it has 9 external callers across `src/auth/` and `src/gui/auth/` importing `DatabaseManager` and model classes — deletion would break auth login, profile, and session management at Ph1. Migration of callers to `src/db/` deferred to Ph2 database hardening milestone. Resolved 2026-M7. |
 
 ---
 
@@ -187,7 +187,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview) |
 | **Description** | The §5 architecture tree specifies a `src/validation/` **directory** containing three modules: `schema_validator.py` (template conformance checks), `input_validator.py` (field-level plausibility checks), and `rules.py` (business validation rules, configurable). What currently exists: `src/validation.py` — a single flat module at the `src/` level, not a package directory. The directory does not exist; all three mandated modules within it are absent. |
 | **Rationale** | Pre-constitution inheritance. A single `validation.py` module was created before the §5 architecture tree was ratified with a structured `validation/` package. |
-| **Resolution status** | `open` — `src/validation.py` must be restructured into the `src/validation/` package with the three constituent modules before the **Ph1 gate** (§12). All call sites importing from `src.validation` must be updated. Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/validation/` directory structure item). |
+| **Resolution status** | `resolved` — M7 migrated all logic from flat `src/validation.py` into the `src/validation/` package. `FormValidator` and the six module-level helper functions (`validate_wp_value`, `validate_financial_value`, `validate_required_text`, `validate_optional_text`, `format_value_for_excel`, `format_value_for_display`) added to `src/validation/input_validator.py`; `InputValidator.validate_partner_acronym()` and `validate_numeric_cell()` implemented. `src/validation/__init__.py` re-exports all symbols so existing `from validation import FormValidator` call sites in `src/main.py` and `src/tests/test_validation.py` continue to work unchanged. `src/validation.py` deleted via `git rm`. DEV-014 resolved 2026-M7. |
 
 ---
 

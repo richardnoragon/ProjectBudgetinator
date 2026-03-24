@@ -16,11 +16,13 @@ Functions:
     validate_file_path:   Validate file paths for security compliance.
     read_json_file:       Read and parse a JSON text file.
     write_json_file:      Serialise a dict/list and write it to a JSON file.
+    copy_file:            Copy a file from source to destination atomically.
 """
 
 import json
 import logging
 import os
+import shutil
 import tempfile
 from typing import Any, Optional, Tuple, Union
 
@@ -238,3 +240,53 @@ def write_json_file(
             raise
 
     logger.info("write_json_file: wrote %s", str_path)
+
+
+def copy_file(
+    source: "Union[str, os.PathLike[str]]",
+    destination: "Union[str, os.PathLike[str]]",
+) -> None:
+    """Copy *source* to *destination*, creating parent directories as needed.
+
+    The copy is performed via a temporary file in the destination directory
+    that is atomically renamed on completion, preventing a partial write
+    from leaving a corrupt destination file.
+
+    Call sites MUST NOT use ``shutil.copy``/``shutil.copy2`` directly;
+    use this function instead.
+
+    Args:
+        source:      Path to the file to copy.
+        destination: Full destination path (including filename).
+
+    Raises:
+        FileNotFoundError: If *source* does not exist.
+        OSError: On any other I/O failure.
+
+    Example::
+
+        from utils.centralized_file_operations import copy_file
+
+        copy_file("/app/workbooks/budget.xlsx", "/app/backups/budget_20260101T120000.xlsx")
+    """
+    src_str = os.fspath(source)
+    dst_str = os.fspath(destination)
+    logger.debug("copy_file: %s -> %s", src_str, dst_str)
+    dst_parent = os.path.dirname(os.path.abspath(dst_str))
+    os.makedirs(dst_parent, exist_ok=True)
+    try:
+        fd, tmp_path = tempfile.mkstemp(dir=dst_parent)
+        try:
+            os.close(fd)
+            shutil.copy2(src_str, tmp_path)
+            os.replace(tmp_path, dst_str)
+        except Exception:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
+    except OSError as exc:
+        logger.error("copy_file: I/O error copying %s to %s: %s", src_str, dst_str, exc)
+        raise
+    logger.info("copy_file: copied %s -> %s", src_str, dst_str)
