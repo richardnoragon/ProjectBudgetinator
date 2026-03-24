@@ -11,15 +11,17 @@ from datetime import datetime
 from .models import User, UserProfile, UserSession
 from utils.config_utils import get_app_directory
 from ..exceptions import (
-    DatabaseError,
-    DatabaseConnectionError,
-    DatabaseTransactionError,
-    DatabaseDataError,
+    # canonical §6.5 names (M3.4 migration)
+    IntegrityError as DatabaseError,
+    IntegrityError as DatabaseConnectionError,
+    IntegrityError as DatabaseTransactionError,
+    ValidationError as DatabaseDataError,
+    IntegrityError as DatabaseIntegrityError,
+    ValidationError as DatabaseValidationError,
+    # helpers kept until M7
     DateTimeParsingError,
-    DatabaseValidationError,
-    DatabaseIntegrityError,
     handle_database_exception,
-    safe_datetime_parse
+    safe_datetime_parse,
 )
 
 
