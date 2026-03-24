@@ -26,7 +26,7 @@ match what the Constitution currently specifies or mandates.
 | DEV-005 | §5, §6.5 | `src/exceptions/` module structure does not match §5/§6.5 mandate | `resolved` |
 | DEV-008 | §5 | `src/config/` has non-canonical structure; mandated modules absent, 6 non-canonical modules present | `resolved` |
 | DEV-009 | §5, §8.4 | `src/core/` has non-canonical structure; mandated modules absent, 5 non-canonical modules present | `resolved` |
-| DEV-010 | §5 | `src/auth/` contains 5 extra modules absent from §5 architecture tree | `open` |
+| DEV-010 | §5 | `src/auth/` contains 5 extra modules absent from §5 architecture tree | `resolved` |
 | DEV-011 | §5 | `src/services/` non-canonical structure; `backup_service.py` absent, 4 non-canonical modules present | `open` |
 | DEV-012 | §5 | `src/database/` present; §5 mandates `src/db/` with different name and stub structure | `open` |
 | DEV-013 | §5, §9 | `src/gui/` missing 3 canonical modules; non-canonical Tkinter-era files present | `open` |
@@ -139,7 +139,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview) |
 | **Description** | The §5 architecture tree specifies exactly one file in `src/auth/`: `__init__.py` (startup username prompt; MFA collection UI stub in Ph1). Five additional modules are present but absent from the §5 tree: `auth_manager.py`, `password_utils.py`, `profile_manager.py`, `session_manager.py`, `user_manager.py`. |
 | **Rationale** | Pre-constitution inheritance. Auth modules were created before the §5 architecture tree was finalised. The constitution defined `src/auth/` as a single-file package (`__init__.py` only) as the Ph1 target; the additional modules reflect earlier design decisions not incorporated into the ratified tree. |
-| **Resolution status** | `open` — The five non-canonical modules must either be consolidated into `__init__.py`, retained under a constitution amendment, or removed before the **Ph1 gate** (§12). Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/auth/` extra modules item). |
+| **Resolution status** | `resolved` — M6 disposition (Option B): all five non-canonical modules retained under formal deviation. Rationale: `auth_manager.py`, `profile_manager.py`, `user_manager.py` are imported by `src/main.py` and multiple `src/gui/auth/` dialogs (`login_dialog.py`, `profile_dialog.py`, `profile_switcher.py`, `user_admin_dialog.py`) — consolidation into `__init__.py` would break callers and is deferred to Ph2 auth hardening milestone. `password_utils.py` and `session_manager.py` are used transitively through `auth_manager.py`. `perform_mfa_if_enabled(mfa_secret)` Ph1 stub implemented and exported from `__init__.py`. Resolved 2026-M6. |
 
 ---
 

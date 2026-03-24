@@ -60,11 +60,11 @@ Each item must be resolved and the Constitution updated before the relevant Phas
 ## Architecture — Deferred Decisions
 
 ### Auth & User Identification (Q5.4) — UPDATED
-- [ ] Auth mechanism **deferred** (stub created). **Admin and dev accounts are created
-  during installation.** Regular users set username at startup via dialog; no editing
-  without an account. Mechanism options for future decision:
-  - **(c)** Username + locally hashed password (Argon2id). ← most likely given above.
-  - Decision drives the full `src/auth/` module implementation.
+- [x] **Decision: username + locally hashed password (Argon2id).** Ph1 stub returns
+  success immediately; full Argon2id implementation is a Ph2 deliverable. Admin and
+  dev accounts created at install; regular users set username at startup via dialog.
+  `perform_mfa_if_enabled(mfa_secret)` implemented in `src/auth/__init__.py` as Ph1
+  passthrough (returns `True` whether `mfa_secret` is null or non-null). Resolved in M6.
 
 ### Template Rules — Who Creates Them? (Q3.2) — NEW DEFERRED
 - [ ] Define who is responsible for authoring the Python rules module that accompanies
