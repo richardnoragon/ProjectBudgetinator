@@ -87,6 +87,92 @@ Commit messages must follow Conventional Commits 1.0.0 (§6.8). Permitted types:
 
 ---
 
+## 4. Technology Stack (Ph1 Reference)
+
+Authoritative source: `docs/CONSTITUTION.md §4`. On any conflict, the Constitution governs.
+This section consolidates the stack into one place for quick developer reference during Ph1.
+
+### 4.1 Runtime Stack
+
+| Layer | Technology | Ph1-specific notes |
+|---|---|---|
+| **Language** | **Python 3.12** | EOL migration is M1 (first milestone). `requires-python = ">=3.12"` in `pyproject.toml`; `python_version = 3.12` in `mypy.ini`. Docker base image: `python:3.12-slim@sha256:<digest>` — digest obtained at build time and committed (M1/M12, §7.2). |
+| **GUI Framework** | **PyQt6** (pinned) | Sole permitted GUI framework (§4). Full Tkinter → PyQt6 migration is M8. GPL v3 — annotate in `requirements.txt` with `# GPLv3 — internal use only` (§14.4). Private/internal use only (§4 distribution note). |
+| **xlsx Read/Write** | **openpyxl** (pinned) | Sole permitted xlsx library for all file-open loading and formula evaluation. Formulas evaluated in-app: `SUM`, `AVERAGE`, `IF`, and pure arithmetic. Written as Excel formula strings on save: `VLOOKUP`, `COUNTIF`, and others (§P-3). No COM/Excel dependency. |
+| **Data Model** | **pandas** (pinned) | **Ph1 scope restriction (§4)**: `pandas` may only be used for: (a) mismatch report generation (§2.2b) and (b) comparison log preparation (§9.3 Compare). No other Ph1 code path may import or use `pandas`. All file-open loading uses `openpyxl` directly. |
+| **Password Hashing** | **argon2-cffi** (pinned) | Argon2id is the sole approved algorithm for password storage (§10). `hashlib` and any other hashing library are prohibited for credentials. |
+| **Logging** | Python `logging` (structured JSON) | JSON from day one (§6.5). Configured in `src/utils/logging_config.py`. JSONL format (one JSON object per line); `.log` extension. Pre-auth events: `logs/system/YYYY-MM-DD-system.log`. Post-auth: `logs/YYYY-MM-DD-<username>.log`. |
+
+### 4.2 Development & QA Tools
+
+Installed from `requirements-dev.txt`. **Never installed inside the Docker container.**
+
+| Tool | Ph1 gate constraint | Config file |
+|---|---|---|
+| **mypy** | Zero errors. `strict = True` enforced. | `mypy.ini` |
+| **pylint** | Score **≥ 9.0/10** at `--phase-gate` mode (G-2). All `C0114`/`C0115`/`C0116` (missing-docstring) rules enabled. | `.pylintrc` |
+| **flake8** | Zero errors at G-2. | `.flake8` |
+| **bandit** | Zero HIGH findings; **zero MEDIUM** findings at `--phase-gate` mode (G-2). | `.bandit` |
+| **black** | Auto-format before any gate check. | `pyproject.toml [tool.black]`, `target-version = ["py312"]` |
+| **isort** | Import ordering before any gate check. | `pyproject.toml [tool.isort]` |
+| **pytest + pytest-cov** | **80% branch coverage** across entire `src/` (G-4). `pytest --cov=src --cov-branch`. `mask_engine.py` must individually reach 80% branch coverage (§12 explicit requirement). | `pytest.ini` |
+| **bumpver** | Version management. Ph1 gate bump: `0.1.0-alpha.1` → `0.1.0-alpha.2` (M13). Updates `src/version.py`, `pyproject.toml`, log headers. | `pyproject.toml [tool.bumpver]` |
+
+All inline suppressions (`# noqa`, `# type: ignore`, `# pylint: disable`) **must** include an inline explanatory comment (§6.3 — binding from Ph0).
+
+### 4.3 Container Stack
+
+| Component | Version / constraint | Ph1 notes |
+|---|---|---|
+| **Docker Engine** | ≥ 23.0 | Minimum per §4. |
+| **Docker Compose V2** | ≥ 2.17 | No `version:` top-level attribute in `docker-compose.yml` (Compose V2 ≥ 2.17 alignment; DEV-021 resolved). |
+| **Base image** | `python:3.12-slim@sha256:<digest>` | Digest committed in M1; finalised in M12 (§7.2 SHA-256 pinning). |
+| **Display** | VNC (default) | Stack decision — TigerVNC / x11vnc / Xvfb+x11vnc — is M12.3 deliverable (OPEN_ITEMS FN-1(Ph1)). Ph1 `Dockerfile` has a clearly labelled **commented block** at the VNC integration point (§7.1 Ph1 requirement); no packages installed until M12 decides. noVNC (browser-based) available as alternative (§7.1). |
+
+**Required `docker-compose.yml` environment variables at Ph1**:
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `ENABLE_STALE_LOCK_CHECK` | `false` / empty | G-7 gate criterion. Step 5 of the startup checklist displays **⚠️ INTENTIONALLY SKIPPED** when this is falsy. |
+| `PB_DEV_MODE` | unset in `docker-compose.yml` | Set to `1` in `docker-compose.dev.yml` only. Bypasses template SHA-256 check at startup step 2 (§7.3). Never committed to the production compose file. |
+
+**Required `.dockerignore` exclusions** (§P-10, §7.2):
+`src/devtools.py`, `docs/`, `tests/`, `dist/`, `build/`, `.spec`, `*.pyc`, `__pycache__/`, `.git/`, `runtime/`
+
+### 4.4 Build & Packaging Toolchain
+
+These tools are pinned in `requirements-build.txt` (**Ph1 deliverable — M11.5**).
+They are **not** installed inside the Docker container (two-layer enforcement: absent from `requirements.txt`; `.dockerignore` excludes `dist/`, `build/`, `.spec`).
+
+| Tool | Pinned version |
+|---|---|
+| **PyInstaller** | `6.14.1` |
+| **Briefcase** | `0.3.23` |
+
+`requirements-build.txt` must exist before the Ph1 gate (G-1). Any GPL v3 packages must be annotated `# GPLv3 — internal use only` (§14.4). The license-audit script is a **Ph2 deliverable** — not required before Ph1 gate (§14.4).
+
+### 4.5 Ph1 Code-Writing Constraints
+
+These constraints are enforced codebase-wide from the first Ph1 commit. Violations are gate blockers.
+
+| Constraint | Applies to | Source |
+|---|---|---|
+| No `pandas` except mismatch reports + comparison logs | All Ph1 code | §4 Ph1 restriction |
+| `openpyxl` only for file-open loading — no `pandas` reads | `workbook.py`, `main_window.py`, all open paths | §4 |
+| `except BaseException:` only in `App.notify()` + top-level hook | `src/core/error.py`, `src/main.py` | §6.5 |
+| All file I/O routed through `centralized_file_operations.py` | `src/config/`, `src/services/`, any `open()` call | §5 utils contract |
+| `accounts.json` read/write exclusively via `ConfigReader`/`ConfigWriter` | All call sites | §7.1 |
+| Argon2id only for password hashing — not `hashlib` | `src/auth/` | §10 |
+| No hardcoded UI text — all strings from `src/utils/strings.py` | All `src/gui/` modules | §5, §9 |
+| Conditional devtools import pattern only — no direct `import devtools` | All production modules | §P-10 (G-8 gate criterion) |
+| No `# noqa` / `# type: ignore` / `# pylint: disable` without inline comment | Entire `src/` tree | §6.3 (binding from Ph0) |
+| `export_service.py` and `reporting_service.py` must be **absent** — no stubs | `src/services/` | §5 architecture tree note |
+| Test modules exempt from G-5 docstring requirement at Ph1 | `tests/` | §12 (deferred to Ph2 gate) |
+| `src/db/` stubs raise `NotImplementedError` — MySQL is Ph2+ only | `src/db/` | §4, §5 |
+| `Workbook` is the sole caller of `mask_engine.validate_consistency()` | All modules | §5.1 coordinator contract |
+
+---
+
 ## M1 — Python 3.12 Migration + Dependency Audit
 
 **Feature branch**: `feature/python312-migration`  
