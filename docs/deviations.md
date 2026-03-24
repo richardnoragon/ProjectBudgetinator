@@ -37,6 +37,7 @@ match what the Constitution currently specifies or mandates.
 | DEV-018 | §4, §14 | `requirements-dev.txt` absent — dev tool versions have no pin file | `resolved` |
 | DEV-019 | §11 | `pyproject.toml` version field `"0.1.0"` incorrect; `[tool.bumpver]` section absent | `resolved` |
 | DEV-020 | §6.4 | `[tool.pylint]` in `pyproject.toml` disables C0114/C0115/C0116 (missing docstring rules), contradicting §6.4 mandate binding from Ph0 | `resolved` |
+| DEV-021 | §7.2 | `docker-compose.yml` `version: "3.9"` attribute omitted — intentional Compose V2 ≥ 2.17 alignment | `resolved` |
 | DEV-006 | §12 | `docs/deviations.md` not created at Ph0 project initialisation | `resolved` |
 | DEV-007 | §5 | `src/services/file_service.py` briefly designated canonical file I/O module | `resolved` |
 
@@ -262,6 +263,18 @@ match what the Constitution currently specifies or mandates.
 
 ---
 
+### DEV-021 — `docker-compose.yml` `version:` Attribute Omitted
+
+| Field | Detail |
+|-------|--------|
+| **Date discovered** | 2026-03-24 |
+| **Section reference** | §7.2 (Docker Configuration) |
+| **Description** | The source plan specification included `version: "3.9"` as the first line of `docker-compose.yml`. Docker Compose V2 ≥ 2.17 treats the top-level `version` attribute as obsolete and emits a deprecation warning when it is present. The attribute was intentionally omitted from the generated `docker-compose.yml` to avoid the warning and to align with current Compose V2 conventions. This is a minor deviation from the spec's literal content. |
+| **Rationale** | Docker Compose V2 (the mandated version per §7.1: Compose V2 ≥ 2.17) has deprecated the `version` field. Including it produces a warning that would surface in every `docker compose` invocation, degrading developer experience unnecessarily. Omitting it is the correct forward-compatible behaviour for the mandated Compose V2 version. |
+| **Resolution status** | `resolved` — Intentional omission documented. No remediation required; the generated `docker-compose.yml` complies with Compose V2 ≥ 2.17 conventions. Recorded on 2026-03-24 (FN-3 execution). |
+
+---
+
 ## Resolved Deviations
 
 ---
@@ -290,5 +303,5 @@ match what the Constitution currently specifies or mandates.
 
 ---
 
-*Last updated: 2026-03-24 (Ph0 gate implementation complete; DEV-016 through DEV-020 marked resolved)*  
+*Last updated: 2026-03-24 (Ph0 FN pass complete; DEV-021 added and resolved)*  
 *Governed by: §13 (Deviation Protocol), `docs/CONSTITUTION.md` v0.1.0-alpha.1*

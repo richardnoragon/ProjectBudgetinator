@@ -61,7 +61,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
   > Verify the `[-TAG.NUM]` pattern syntax against your installed bumpver version
   > by running `python -m bumpver show` after adding the block.
 
-- [ ] **M0-2.2** — Run dry-run to verify targeting (BLOCKED: bumpver not installed in active env — see FN-1 in Fleeting Notes):
+- [x] **M0-2.2** — Run dry-run to verify targeting:
   ```
   python -m bumpver update --dry --no-commit --patch
   ```
@@ -69,7 +69,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 
 **Acceptance check**:
 - [x] `pyproject.toml` contains a `[tool.bumpver]` section
-- [ ] Dry-run exits without error and targets both files  *(blocked: bumpver not installed — see FN-1)*
+- [x] Dry-run exits without error and targets both files
 - [x] Mark DEV-019 `resolution_status = resolved` in `docs/deviations.md`
 - Note (G-2): Q11.1 `[x]` in `docs/OPEN_ITEMS.md` was stale (bumpver config was marked done but never added); resolved as part of M0-2 completion — OPEN_ITEMS Ph0 Gate Items section updated accordingly.
 
@@ -83,7 +83,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 
 - [x] **M0-3.1** — Edit `pyproject.toml`: in the `[tool.pylint]` `disable` list, remove `C0114`, `C0115`, and `C0116`. *(Note E-1: the correct section is `[tool.pylint]`, not `[tool.pylint.messages_control]`.)*
   - Check both `pyproject.toml` and `.pylintrc` for these codes and remove from both.
-- [ ] **M0-3.2** — Run pylint to confirm it executes without configuration error (BLOCKED: pylint not installed — see FN-1 in Fleeting Notes):
+- [x] **M0-3.2** — Run pylint to confirm it executes without configuration error (pylint 4.0.5 — score 5.58/10, 45 docstring warnings (C0114/C0115/C0116) added to Ph1 backlog, 180 E0401 import-path errors (pre-existing baseline), no fatal errors):
   ```
   python -m pylint src/ --rcfile .pylintrc
   ```
@@ -91,7 +91,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 
 **Acceptance check**:
 - [x] `grep -E "C0114|C0115|C0116" pyproject.toml .pylintrc` returns no matches
-- [ ] Pylint runs without a fatal error (non-zero exit from warnings is acceptable)  *(blocked: pylint not installed — see FN-1)*
+- [x] Pylint runs without a fatal error (non-zero exit from warnings is acceptable)
 - [x] Mark DEV-020 `resolution_status = resolved` in `docs/deviations.md`
 
 ---
@@ -311,7 +311,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
   | G-0-5 | `docs/OPEN_ITEMS.md` exists | ✅ |
   | G-0-6 | `docs/deviations.md` exists | ✅ |
 
-- [ ] **M0-8.2** — Run the full static analysis suite (BLOCKED: dev tools not installed — see FN-1 in Fleeting Notes):
+- [x] **M0-8.2** — Run the full static analysis suite (all 6 tools executed — mypy FAIL/Exit 1, pylint FAIL/Exit 30, flake8 FAIL/Exit 1, bandit FAIL/Exit 1, black FAIL/Exit 1, isort FAIL/Exit 1 — all pre-existing baseline; no fatal script errors):
   ```
   python run_static_analysis.py
   ```
@@ -336,7 +336,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 **Acceptance check**:
 - [x] `git tag` shows `v0.1.0-alpha.1`  *(tag applied 2026-03-24)*
 - [x] All six G-0 criteria are PASS
-- [ ] Static analysis suite completes without fatal errors  *(blocked: dev tools not installed — see FN-1)*
+- [x] Static analysis suite completes without fatal errors
 - [x] `docs/deviations.md` and `docs/OPEN_ITEMS.md` footers are current
 - Note (G-3): `docs/IMPLEMENTATION_PLAN_PH0.md` header `Plan status` updated to `ACTIVE — Ph0 gate PASSED (v0.1.0-alpha.1)` on 2026-03-24.
 
@@ -422,6 +422,13 @@ Side effect: `requirements-dev.txt` was created with minimum-version pins (e.g.,
 not exact `pip freeze` pins, because the tools are absent. After installing and verifying,
 regenerate with `pip freeze | findstr ...` to obtain exact pins.
 
+> **RESOLVED 2026-03-24 (FN pass)**: `pip install -r requirements-dev.txt` run in active
+> Python 3.12 environment. Installed: pytest==9.0.2, pytest-cov==7.1.0, pytest-mock==3.15.1,
+> coverage==7.13.5, mypy==1.19.1, pylint==4.0.5, flake8==7.3.0, bandit==1.9.4,
+> black==26.3.1, isort==8.0.1, bumpver==2025.1131. M0-2.2, M0-3.2, and M0-8.2 unblocked
+> and completed. `requirements-dev.txt` regenerated with exact `==` pins (FN-4 resolved).
+> Two secondary bugs discovered during execution — see FN-6 and FN-7.
+
 ---
 
 **FN-2 — Container exits code 1 at runtime (Tkinter missing from `python:3.8-slim`)**  
@@ -436,6 +443,12 @@ as: build and container creation artefacts exist and succeed; full application r
 requires Ph1 Tkinter→PyQt6 migration and VNC stack (deferred).  
 Tracked in `docs/deviations.md` DEV-016 resolution note and `docs/OPEN_ITEMS.md`.
 
+> **VERIFIED 2026-03-24 (FN pass)**: Confirmed issue is tracked in `docs/deviations.md`
+> DEV-016 resolution note (runtime exit code 1 / libtk8.6.so explicitly mentioned) and in
+> `docs/OPEN_ITEMS.md` (lines noting container exits code 1 at runtime due to `libtk8.6.so`
+> missing — DEV-001 consequence). No additional documentation required. No Ph0 fix; Ph1
+> Tkinter→PyQt6 migration resolves this.
+
 ---
 
 **FN-3 — `docker-compose.yml` `version: "3.9"` attribute omitted**  
@@ -444,6 +457,10 @@ Docker Compose V2 ≥ 2.17 treats this attribute as obsolete and emits a warning
 attribute was intentionally omitted from the generated file to avoid the warning and align
 with current Compose V2 conventions. This is a minor deviation from the spec's literal
 content; it is documented here for traceability.
+
+> **RESOLVED 2026-03-24 (FN pass)**: Formally recorded as DEV-021 in `docs/deviations.md`
+> (summary table and full entry added). Status: `resolved` — intentional omission, no
+> remediation required.
 
 ---
 
@@ -455,6 +472,11 @@ pins once `pip install -r requirements-dev.txt` has been run and `pip freeze` pr
 the installed versions. Until then, builds from `requirements-dev.txt` are not fully
 reproducible for dev tool versions.
 
+> **RESOLVED 2026-03-24 (FN pass)**: `requirements-dev.txt` regenerated. All `>=` minimum
+> pins replaced with exact `==` pins obtained from `pip freeze` after FN-1 tool installation.
+> The comment block was also updated to reflect the regeneration date and correct
+> PowerShell command syntax.
+
 ---
 
 **FN-5 — `develop` branch created locally only (not pushed to remote)**  
@@ -463,6 +485,57 @@ unsolicited addition not present in the source plan's action table (see E-2 in C
 Analysis below). Pushing to a shared remote is a hard-to-reverse action and was omitted.
 `develop` branch was created locally with `git checkout -b develop` and confirmed via
 `git branch -a`. Push to `origin/develop` requires explicit developer action when ready.
+
+> **PENDING 2026-03-24 (FN pass)**: Push to remote is a one-way action requiring explicit
+> developer confirmation. Awaiting developer confirmation before executing
+> `git push origin develop`.
+
+---
+
+**FN-6 — `[tool.bumpver.file_patterns]` TOML syntax was wrong (array-of-tables)**  
+During FN-1 execution, `python -m bumpver show` failed with:
+```
+Couldn't parse pyproject.toml: list indices must be integers or slices, not str
+```
+`pyproject.toml` used `[[tool.bumpver.file_patterns]]` (TOML array-of-tables) syntax
+with `file` and `patterns` keys. bumpver 2025.1131 expects `[tool.bumpver.file_patterns]`
+as a plain dict mapping `"filename" = ['pattern']`.
+
+> **RESOLVED 2026-03-24**: Corrected in `pyproject.toml` — replaced the two
+> `[[tool.bumpver.file_patterns]]` blocks with a single `[tool.bumpver.file_patterns]`
+> dict. Verified: `bumpver show` → Current Version: `0.1.0-alpha.1`; dry-run targets
+> both `pyproject.toml` and `src/version.py`.
+
+---
+
+**FN-7 — `run_static_analysis.py` UnicodeEncodeError on Windows (cp1252 terminal)**  
+During FN-1 execution, `python run_static_analysis.py` crashed before producing a summary:
+```
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2717' in position ...: ...
+```
+`generate_summary()` used `✓` (U+2713) and `✗` (U+2717) Unicode checkmark characters.
+The Windows console default encoding (cp1252) cannot encode these characters, causing
+an unhandled exception at `print(summary)`.
+
+> **RESOLVED 2026-03-24**: Replaced `"✓ PASS" if result.passed else "✗ FAIL"` with
+> plain ASCII `"PASS" if result.passed else "FAIL"` in `run_static_analysis.py`. Verified:
+> script runs to completion and prints the summary table cleanly.
+
+---
+
+**FN-8 — `run_static_analysis.py` NoneType error in Black output capture**  
+During M0-8.2 execution, the static analysis summary output contained:
+```
+Error running Black (check): unsupported operand type(s) for +: 'NoneType' and 'str'
+```
+The Black subprocess exits with code 1 (formatting issues found), but the output-capture
+code in `run_static_analysis.py` attempts to concatenate a `None` value with a string
+in the error-reporting path. The Black result is still correctly recorded as FAIL/Exit 1
+in the summary table, but the error message is misleading.
+
+> **Open — Ph1 maintenance**: Investigate the `NoneType + str` concatenation in
+> `run_static_analysis.py`'s subprocess output-capture for Black. Fix the capture logic
+> to handle the case where a tool produces no stdout but fails via stderr only.
 
 ---
 

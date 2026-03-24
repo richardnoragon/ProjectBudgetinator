@@ -165,7 +165,7 @@ class StaticAnalyzer:
         summary.append("")
         
         for result in self.results:
-            status = "✓ PASS" if result.passed else "✗ FAIL"
+            status = "PASS" if result.passed else "FAIL"
             summary.append(f"{result.tool:15} | {status:8} | {result.duration:6.2f}s | Exit: {result.exit_code}")
         
         summary.append("")

@@ -202,10 +202,6 @@ commit = true
 tag = true
 push = false
 
-[[tool.bumpver.file_patterns]]
-file = "pyproject.toml"
-patterns = ["version = \"{version}\""]
-
-[[tool.bumpver.file_patterns]]
-file = "src/version.py"
-patterns = ["__version__ = \"{version}\""]
+[tool.bumpver.file_patterns]
+"pyproject.toml" = ['version = "{version}"']
+"src/version.py" = ['__version__ = "{version}"']
