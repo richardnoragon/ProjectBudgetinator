@@ -13,22 +13,21 @@ Each item must be resolved and the Constitution updated before the relevant Phas
 ## 🔴 HIGH PRIORITY — Resolve Before Ph1 Gate
 
 ### Python EOL Migration (Q4.1 / Q7.1) — HIGH PRIORITY
-- [ ] Python 3.8 and `python:3.8-slim` are EOL (October 2024). No CVE patches from
-  python.org after that date. Migrate to a supported Python version (3.11 or 3.12
-  recommended) **before the first out-of-house usage**. This also applies to the
-  Docker base image.
-  - Update `pyproject.toml` requires-python.
-  - Update `mypy.ini` python_version.
-  - Update `Dockerfile` base image.
-  - Re-run full static analysis suite after migration.
+- [x] **[DONE M1 — 2026-03-24]** Migrated from Python 3.8 to Python 3.12.
+  - `pyproject.toml` `requires-python` updated to `">=3.12"`.
+  - `mypy.ini` `python_version` updated to `3.12`.
+  - `Dockerfile` base image updated to `python:3.12-slim@sha256:3d5ed973e45820f5ba5e46bd065bd88b3a504ff0724d85980dcd05eab361fcf4`.
+  - Full static analysis re-run post-migration (M1.7).
+  - See `docs/python312_compat_review.md` for full audit.
 
 ### Python Dependency Version Policy (Q4.3 / Q4.1) — HIGH PRIORITY
-- [ ] Pin and audit exact versions for all key Python dependencies:
-  pandas, openpyxl, PyQt6, pytest, mypy, pylint, flake8, bandit, black, isort, bumpver.
-  - Decide minimum supported version per package.
-  - Document breaking-change response policy (e.g., for pandas 2.x API changes).
-  - Lock versions in `requirements.txt` via `pip freeze`.
-  - Schedule a dependency version review at each phase gate.
+- [x] **[DONE M1 — 2026-03-24]** All key dependencies pinned to exact versions under Python 3.12.
+  - Breaking-change response policy: update pins at each phase gate; review changelogs
+    for `pandas`, `PyQt6`, and `openpyxl` before upgrading.
+  - Pandas 2.x: `DataFrame.append()` removed; use `pd.concat()`. Pandas 3.x in use.
+  - Versions locked in `requirements.txt` via `pip install` + `pip freeze`.
+  - Dependency version review scheduled at each phase gate.
+  - See `docs/python312_compat_review.md` for full version table.
 
 ---
 

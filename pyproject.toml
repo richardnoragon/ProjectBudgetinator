@@ -8,22 +8,60 @@ version = "0.1.0-alpha.1"
 description = "A comprehensive budget management tool for Excel-based project data"
 authors = [{name = "ProjectBudgetinator Team"}]
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.12"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: End Users/Desktop",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | _build
+  | buck-out
+  | build
+  | dist
+  | backups
+  | logs
+  | workbooks
+)/
+'''
+
+[tool.bumpver]
+current_version = "0.1.0-alpha.1"
+version_pattern = "MAJOR.MINOR.PATCH[-TAG[-NUM]]"
+commit_message = "chore(version): bump to {new_version}"
+tag_message = "{new_version}"
+tag_scope = "default"
+pre_commit_hook = ""
+post_commit_hook = ""
+commit = true
+tag = true
+push = false
+
+[tool.bumpver.file_patterns]
+"pyproject.toml" = [
+    'version = "{version}"',
+]
+"src/version.py" = [
+    '__version__ = "{version}"',
 ]
 
 [tool.mypy]
-python_version = "3.8"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -133,29 +171,6 @@ skips = [
 [tool.bandit.assert_used]
 skips = ["*_test.py", "test_*.py"]
 
-[tool.black]
-line-length = 100
-target-version = ['py38']
-include = '\.pyi?$'
-extend-exclude = '''
-/(
-  # directories
-  \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | _build
-  | buck-out
-  | build
-  | dist
-  | backups
-  | logs
-  | workbooks
-)/
-'''
-
 [tool.isort]
 profile = "black"
 multi_line_output = 3
@@ -194,14 +209,3 @@ markers = [
     "integration: marks tests as integration tests",
     "unit: marks tests as unit tests",
 ]
-
-[tool.bumpver]
-current_version = "0.1.0-alpha.1"
-version_pattern = "MAJOR.MINOR.PATCH[-TAG.NUM]"
-commit = true
-tag = true
-push = false
-
-[tool.bumpver.file_patterns]
-"pyproject.toml" = ['version = "{version}"']
-"src/version.py" = ['__version__ = "{version}"']

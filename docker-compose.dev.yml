@@ -1,0 +1,20 @@
+# docker-compose.dev.yml — Development override for ProjectBudgetinator
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Purpose:
+#   Sets PB_DEV_MODE=1 to bypass the template SHA-256 integrity check at
+#   startup step 2 (§7.3 / §9). Developer convenience only — never committed
+#   to the production compose file.
+#
+# Security note:
+#   This file contains only non-secret overrides. No credentials or secrets are
+#   stored here. Safe to commit.
+#
+# Cross-reference: TASKS_PH1.md M1.9; §7.3 of the Constitution.
+
+services:
+  app:
+    environment:
+      - PB_DEV_MODE=1    # §7.3: bypass template SHA-256 integrity check; dev only

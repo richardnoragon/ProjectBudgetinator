@@ -1,10 +1,7 @@
-# ProjectBudgetinator — Ph0 Docker baseline
-# Python 3.8-slim: EOL since October 2024. Migrate to python:3.12-slim at Ph1.
-# See docs/OPEN_ITEMS.md "Python EOL Migration (Q4.1/Q7.1)" and DEV-016.
-FROM python:3.8-slim
-
-# Base image must be pinned by SHA-256 digest at Ph1 per §7.2:
-# FROM python:3.8-slim@sha256:<digest>
+# ProjectBudgetinator — Ph1 Docker baseline
+# Python 3.12-slim pinned by SHA-256 digest per §7.2 (M1.4).
+# Digest obtained 2026-03-24: docker pull python:3.12-slim && docker images --digests python
+FROM python:3.12-slim@sha256:3d5ed973e45820f5ba5e46bd065bd88b3a504ff0724d85980dcd05eab361fcf4
 
 WORKDIR /app
 
