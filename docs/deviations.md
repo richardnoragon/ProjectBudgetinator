@@ -24,7 +24,7 @@ match what the Constitution currently specifies or mandates.
 | DEV-003 | §5 | `src/gui/position_preferences.py` present; absent from §5 architecture tree | `open` |
 | DEV-004 | §6.6, §8.4, §9 | Stale `.lock` file detection not implemented; silently ignored | `open` |
 | DEV-005 | §5, §6.5 | `src/exceptions/` module structure does not match §5/§6.5 mandate | `resolved` |
-| DEV-008 | §5 | `src/config/` has non-canonical structure; mandated modules absent, 6 non-canonical modules present | `open` |
+| DEV-008 | §5 | `src/config/` has non-canonical structure; mandated modules absent, 6 non-canonical modules present | `resolved` |
 | DEV-009 | §5, §8.4 | `src/core/` has non-canonical structure; mandated modules absent, 5 non-canonical modules present | `open` |
 | DEV-010 | §5 | `src/auth/` contains 5 extra modules absent from §5 architecture tree | `open` |
 | DEV-011 | §5 | `src/services/` non-canonical structure; `backup_service.py` absent, 4 non-canonical modules present | `open` |
@@ -115,7 +115,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview) |
 | **Description** | The §5 architecture tree specifies exactly three files in `src/config/`: `config_reader.py` (reads and deserialises config JSON files), `config_writer.py` (writes config changes atomically), and `defaults.py` (default values for all config keys; source of truth for first-run defaults). All three are Ph1 deliverables. What currently exists: `config_integration.py`, `dynamic_config.py`, `workpackage_table_format.py`, `partner_table_format.py`, `fix_format.py`, `excel_mappings.py`. None of the three §5-mandated modules exist; all six present modules are absent from the §5 tree. |
 | **Rationale** | Pre-constitution inheritance. The `src/config/` directory was populated with domain-specific configuration helpers before the §5 architecture tree was ratified. The canonical three-module structure was defined in the constitution after these files already existed. |
-| **Resolution status** | `open` — The three mandated modules (`config_reader.py`, `config_writer.py`, `defaults.py`) must be created before the **Ph1 gate** (§12). The six non-canonical modules must be either incorporated into the canonical structure, migrated, or removed, with all call sites updated accordingly. Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/config/` canonical modules item). |
+| **Resolution status** | `resolved` — M4 disposition: `config_reader.py`, `config_writer.py`, and `defaults.py` fully implemented (M4.1–M4.3). `fix_format.py` (empty) and `excel_mappings.py` (no callers, dead code) deleted. Four non-canonical modules retained with open call sites: `config_integration.py` and `dynamic_config.py` (callers in `enhanced_preferences.py`, `config_migration.py` — pending M7 config migration); `partner_table_format.py` and `workpackage_table_format.py` (callers in `add_partner_handler.py`, `add_workpackage_handler.py`, `edit_workpackage_handler.py` — pending M10 handler migration). These four retained modules are tracked in `docs/OPEN_ITEMS.md` and will be removed when their respective migration milestones complete. |
 
 ---
 
