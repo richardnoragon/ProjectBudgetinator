@@ -303,9 +303,10 @@ Each item must be resolved and the Constitution updated before the relevant Phas
 ## 5th Round — New Deferred Items (2026-03-13)
 
 ### Cascade Depth Limit Default Value (Q5.5)
-- [ ] The cascade depth limit is enforced (documented in §5.1), but the specific
-  default value is deferred to implementation time. Define and document in §5.1
-  before the Ph1 gate.
+- [x] The cascade depth limit is enforced (documented in §5.1), and the default
+  value is **5**. Confirmed in §5.1; set as `cascade_depth_limit = 5` in
+  `DEFAULTS` dict (`src/config/defaults.py`). Maximum allowed value = 100 per
+  CONSTITUTION. Resolved in M5.
 
 ### VNC Implementation Stack (Q7.1)
 - [ ] The specific VNC implementation inside the container (e.g., TigerVNC, x11vnc,

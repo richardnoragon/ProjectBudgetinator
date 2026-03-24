@@ -4,13 +4,14 @@ Provides ``HealEvent`` dataclass for recording individual heal actions taken
 during the startup sequence, and ``HealLog`` for accumulating them into a
 session-scoped log that can be flushed to the structured logger.
 
-Full implementation in M5 (core modules milestone). Canonical import form:
+Canonical import form::
+
     from src.core.heal import HealEvent, HealLog
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -68,10 +69,14 @@ class HealLog:
             log = HealLog()
             log.add(HealEvent(timestamp="...", condition="...", action="...", level="INFO"))
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        self._events.append(event)
 
     def flush_to_logger(self, logger: Any) -> None:
         """Write all accumulated events to *logger* and clear the log.
+
+        Each event is logged at the level matching ``event.level``
+        (``INFO`` / ``WARNING`` / ``CRITICAL``).  Unknown levels fall back to
+        ``INFO``.  After flushing, the internal list is cleared.
 
         Args:
             logger: A ``logging.Logger`` instance to write structured records to.
@@ -82,7 +87,29 @@ class HealLog:
             log = HealLog()
             log.flush_to_logger(logging.getLogger(__name__))
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        _level_map = {
+            "INFO": logger.info,
+            "WARNING": logger.warning,
+            "CRITICAL": logger.critical,
+        }
+        for event in self._events:
+            log_fn = _level_map.get(event.level.upper(), logger.info)
+            if event.detail:
+                log_fn(
+                    "[HealLog] [%s] condition=%r action=%r detail=%r",
+                    event.timestamp,
+                    event.condition,
+                    event.action,
+                    event.detail,
+                )
+            else:
+                log_fn(
+                    "[HealLog] [%s] condition=%r action=%r",
+                    event.timestamp,
+                    event.condition,
+                    event.action,
+                )
+        self._events.clear()
 
     def has_actions(self) -> bool:
         """Return True if any events have been recorded.
@@ -92,16 +119,25 @@ class HealLog:
             log = HealLog()
             assert not log.has_actions()
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        return len(self._events) > 0
 
     def summary_text(self) -> str:
         """Return a human-readable summary for the §8.4 modal dialog.
 
         Format: ``"Startup passed with N warnings and M recoveries."``
+        Counts are derived from the current (not-yet-flushed) event list.
 
         Example::
 
             log = HealLog()
-            print(log.summary_text())
+            print(log.summary_text())  # "Startup passed with 0 warnings and 0 recoveries."
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        warnings = sum(1 for e in self._events if e.level.upper() == "WARNING")
+        criticals = sum(1 for e in self._events if e.level.upper() == "CRITICAL")
+        recoveries = warnings + criticals
+        return (
+            f"Startup passed with {warnings} warning"
+            f"{'s' if warnings != 1 else ''}"
+            f" and {recoveries} "
+            f"recover{'ies' if recoveries != 1 else 'y'}."
+        )

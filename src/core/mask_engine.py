@@ -7,15 +7,17 @@ than executing real cascade logic.
 
 Ph2+ will replace the passthrough implementations with the real cascade engine.
 
-Full typed passthrough implementation in M5 (core modules milestone).
-Canonical import form:
+Canonical import form::
+
     from src.core.mask_engine import MaskEngine
 """
 
 from __future__ import annotations
 
-from pathlib import Path
+import logging
 from typing import Any
+
+_log = logging.getLogger(__name__)
 
 
 class MaskEngine:
@@ -28,8 +30,6 @@ class MaskEngine:
 
     The ``Workbook`` class is the single coordinator for ``validate_consistency()``
     calls (§5.1); no other module calls this method directly.
-
-    Full passthrough implementation in M5.
 
     Example::
 
@@ -51,7 +51,7 @@ class MaskEngine:
 
             engine = MaskEngine(rules=None)
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        self._rules = rules
 
     def on_cell_commit(self, cell_ref: str, new_value: Any) -> list[Any]:
         """Handle a cell-commit event from the table view.
@@ -70,7 +70,12 @@ class MaskEngine:
             cascades = engine.on_cell_commit("B5", 3.14)
             assert cascades == []
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        _log.debug(
+            "MaskEngine.on_cell_commit (Ph1 passthrough): cell_ref=%r new_value=%r",
+            cell_ref,
+            new_value,
+        )
+        return []
 
     def validate_consistency(self) -> None:
         """Validate workbook-wide mask consistency. No-op at Ph1.
@@ -82,7 +87,7 @@ class MaskEngine:
 
             engine.validate_consistency()
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        _log.debug("MaskEngine.validate_consistency (Ph1 no-op)")
 
     def check_circular_dependencies(self) -> None:
         """Check mask rules for circular dependency chains. No-op at Ph1.
@@ -91,7 +96,7 @@ class MaskEngine:
 
             engine.check_circular_dependencies()
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        _log.debug("MaskEngine.check_circular_dependencies (Ph1 no-op)")
 
     def check_cascade_depth(self, limit: int) -> None:
         """Validate that no cascade chain exceeds *limit* hops. No-op at Ph1.
@@ -104,7 +109,7 @@ class MaskEngine:
 
             engine.check_cascade_depth(5)
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        _log.debug("MaskEngine.check_cascade_depth (Ph1 no-op, limit=%d)", limit)
 
     def write_formulas_on_save(self, workbook: Any) -> None:
         """Write computed formula strings into the workbook before saving. No-op at Ph1.
@@ -116,4 +121,4 @@ class MaskEngine:
 
             engine.write_formulas_on_save(wb)
         """
-        raise NotImplementedError("Implemented in M5")  # noqa: EM101 — placeholder stub
+        _log.debug("MaskEngine.write_formulas_on_save (Ph1 no-op)")
