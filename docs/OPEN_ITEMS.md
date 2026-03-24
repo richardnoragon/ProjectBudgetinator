@@ -3,6 +3,11 @@
 Decisions deferred during the Constitution ratification review (2026-03-12 through 2026-03-13).
 Each item must be resolved and the Constitution updated before the relevant Phase gate.
 
+> **Current phase: Ph1 (active as of 2026-03-24).**
+> Ph0 gate passed; `v0.1.0-alpha.1` tagged on `master`. All Ph0 tasks are complete.
+> Items not resolved during Ph0 have been deferred and remain open in this document.
+> Ph1 work begins on the `develop` branch.
+
 ---
 
 ## 🔴 HIGH PRIORITY — Resolve Before Ph1 Gate
@@ -674,8 +679,12 @@ Corresponding `docs/deviations.md` entries (DEV-016 through DEV-020) have been m
   installed in the active Python 3.12 environment; minimum versions were used.
   Exact pins must be updated after `pip install -r requirements-dev.txt` is run
   (see Fleeting Note FN-4 in `docs/TASKS_PH0.md`).
+  **[UPDATED 2026-03-24 via FN-4]** Exact `==` pins regenerated from `pip freeze`:
+  `pytest==9.0.2`, `pytest-cov==7.1.0`, `pytest-mock==3.15.1`, `coverage==7.13.5`,
+  `mypy==1.19.1`, `pylint==4.0.5`, `flake8==7.3.0`, `bandit==1.9.4`,
+  `black==26.3.1`, `isort==8.0.1`, `bumpver==2025.1131`.
   *(Cross-reference: `docs/deviations.md` — **DEV-018**)*
 
 ---
 
-*Last updated: 2026-03-24 (Ph0 gate implementation complete; all Ph0 gate items resolved)*
+*Last updated: 2026-03-24 (Ph1 now active; Ph0 gate complete, all Ph0 gate items resolved; FN-4 exact pins applied to `requirements-dev.txt`; DEV-021 added to `docs/deviations.md`)*
