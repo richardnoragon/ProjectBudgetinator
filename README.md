@@ -319,4 +319,15 @@ For detailed setup instructions, see the [GitHub Setup Guide](GITHUB_SETUP_GUIDE
 
 ---
 
+## Contact
+
+| Role | Name | Contact |
+|---|---|---|
+| Project Lead | Richard Noragon | TBD |
+| Technical Lead | Richard Noragon | TBD |
+| QA Lead | Richard Noragon | TBD |
+| Test Automation Lead | TBD | TBD |
+
+> Additional resources and internal documentation: TBD
+
 *ProjectBudgetinator - Making project budget management simple and efficient.*

@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    user: "1000:1000"
+    environment:
+      - ENABLE_STALE_LOCK_CHECK=false    # §6.6 / DEV-004: stale-lock feature not yet impl.
+      - PB_DEV_MODE=1                     # §7.3: dev-mode bypass; remove before Beta
+    volumes:
+      - ./workbooks:/app/workbooks
+      - ./config:/app/config
+      - ./logs:/app/logs
+      - ./backups:/app/backups
+      - ./templates:/app/templates
+      - ./runtime:/app/runtime

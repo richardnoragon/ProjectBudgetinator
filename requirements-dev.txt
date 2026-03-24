@@ -1,0 +1,26 @@
+# Development-only dependencies. Do not include in production Docker image.
+# Pin exact versions by running: pip install -r requirements-dev.txt && pip freeze | findstr /I "mypy pylint flake8 bandit black isort bumpver pytest coverage"
+# Versions below are based on requirements_fixed.txt minimums; update to exact pins after installation.
+
+# Testing
+pytest==9.0.2
+pytest-cov>=4.0.0
+pytest-mock>=3.10.0
+coverage>=7.0.0
+
+# Type checking
+mypy>=1.5.0
+
+# Code quality
+pylint>=3.0.0
+flake8>=6.0.0
+
+# Security
+bandit>=1.7.5
+
+# Formatting
+black>=23.0.0
+isort>=5.12.0
+
+# Versioning tool
+bumpver>=2023.1121

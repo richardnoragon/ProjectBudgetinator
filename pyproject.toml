@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ProjectBudgetinator"
-version = "1.0.0"
+version = "0.1.0-alpha.1"
 description = "A comprehensive budget management tool for Excel-based project data"
 authors = [{name = "ProjectBudgetinator Team"}]
 readme = "README.md"
 requires-python = ">=3.8"
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: End Users/Desktop",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 
 [tool.mypy]
@@ -54,25 +55,21 @@ exclude = [
 [[tool.mypy.overrides]]
 module = [
     "openpyxl.*",
-    "tkinter.*",
     "pandas.*",
     "pytest.*",
 ]
 ignore_missing_imports = true
 
 [tool.pylint]
-max-line-length = 100
+max-line-length = 88
 disable = [
-    "C0114",  # missing-module-docstring
-    "C0115",  # missing-class-docstring
-    "C0116",  # missing-function-docstring
     "R0903",  # too-few-public-methods
     "R0913",  # too-many-arguments
     "W0613",  # unused-argument
 ]
 
 [tool.pylint.FORMAT]
-max-line-length = 100
+max-line-length = 88
 
 [tool.pylint.MESSAGES_CONTROL]
 confidence = ""
@@ -93,7 +90,7 @@ ignore-comments = true
 ignore-docstrings = true
 
 [tool.flake8]
-max-line-length = 100
+max-line-length = 88
 extend-ignore = [
     "E203",  # whitespace before ':'
     "E501",  # line too long (handled by black)
@@ -197,3 +194,18 @@ markers = [
     "integration: marks tests as integration tests",
     "unit: marks tests as unit tests",
 ]
+
+[tool.bumpver]
+current_version = "0.1.0-alpha.1"
+version_pattern = "MAJOR.MINOR.PATCH[-TAG.NUM]"
+commit = true
+tag = true
+push = false
+
+[[tool.bumpver.file_patterns]]
+file = "pyproject.toml"
+patterns = ["version = \"{version}\""]
+
+[[tool.bumpver.file_patterns]]
+file = "src/version.py"
+patterns = ["__version__ = \"{version}\""]

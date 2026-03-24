@@ -1264,7 +1264,6 @@ class ProjectBudgetinator:
                 )
                 if file_path:
                     try:
-                        # Use centralized file operations
                         from utils.centralized_file_operations import safe_open_workbook
                         success, workbook, error_msg = safe_open_workbook(file_path)
                         if success:
@@ -1305,7 +1304,6 @@ class ProjectBudgetinator:
                 )
                 if save_path:
                     try:
-                        # Use centralized file operations
                         from utils.centralized_file_operations import safe_save_workbook
                         success, saved_path, error_msg = safe_save_workbook(self.current_workbook, save_path)
                         if success:

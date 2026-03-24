@@ -55,6 +55,7 @@ cache/
 backups/
 *.log
 *.tmp
+docker-compose.override.yml
 
 # Sensitive Data
 config/secrets.json

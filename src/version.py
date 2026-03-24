@@ -6,8 +6,8 @@ Provides version and schema information for ProjectBudgetinator.
 """
 # version.py
 
-__version__ = "1.0.0"
-__schema__ = "v1"
+__version__ = "0.1.0-alpha.1"
+__schema__ = 1
 
 def get_version():
     """

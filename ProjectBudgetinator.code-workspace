@@ -4,5 +4,26 @@
 			"path": "."
 		}
 	],
-	"settings": {}
+	"settings": {
+		"chat.tools.terminal.autoApprove": {
+			"ForEach-Object": true,
+			"Join-String": true,
+			"/^python -c \"\nwith open\\(r'c:\\\\Users\\\\HP1\\\\ProjectBudgetinator-1\\\\docs\\\\CONSTITUTION\\.md', 'r', encoding='utf-8'\\) as f:\n    content = f\\.read\\(\\)\nold = 'stored in the \\\\x60ProjectBudgetinator\\\\x60 sheet \\(exact cell\\\\n  address determined at implementation time\\)\\.'\nif old in content:\n    new = 'stored in cell \\*\\*\\\\x60ProjectBudgetinator!B2\\\\x60\\*\\* \\(authoritative locked address;\\\\n  determined during Ph1 implementation; must not be changed without a constitutional\\\\n  amendment\\)\\.'\n    content = content\\.replace\\(old, new, 1\\)\n    with open\\(r'c:\\\\Users\\\\HP1\\\\ProjectBudgetinator-1\\\\docs\\\\CONSTITUTION\\.md', 'w', encoding='utf-8'\\) as f:\n        f\\.write\\(content\\)\n    print\\('DONE'\\)\nelse:\n    print\\('NOT FOUND'\\)\n    # debug: find what IS around 'exact cell'\n    idx = content\\.find\\('exact cell'\\)\n    print\\(repr\\(content\\[idx-60:idx\\+80\\]\\)\\)\n\"$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"Test-Path": true,
+			"pip": true,
+			"New-Item": true,
+			"docker --version 2>&1": true,
+			"docker compose": true,
+			"docker run": true,
+			"/^python -m bumpver show 2>&1 \\| Select-Object -First 10$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"git tag": true,
+			"git add": true
+		}
+	}
 }
