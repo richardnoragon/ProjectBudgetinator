@@ -71,8 +71,8 @@ class HealLog:
         """
         self._events.append(event)
 
-    def flush_to_logger(self, logger: Any) -> None:
-        """Write all accumulated events to *logger* and clear the log.
+    def flush_to_logger(self, logger: Any) -> bool:
+        """Write all accumulated events to *logger*, clear the log, and return whether any events existed.
 
         Each event is logged at the level matching ``event.level``
         (``INFO`` / ``WARNING`` / ``CRITICAL``).  Unknown levels fall back to
@@ -81,17 +81,23 @@ class HealLog:
         Args:
             logger: A ``logging.Logger`` instance to write structured records to.
 
+        Returns:
+            ``True`` if at least one event was flushed, ``False`` if the log
+            was already empty.  Callers that need to show a recovery summary
+            (§8.4) should check this return value *before* the list is cleared.
+
         Example::
 
             import logging
             log = HealLog()
-            log.flush_to_logger(logging.getLogger(__name__))
+            had_events = log.flush_to_logger(logging.getLogger(__name__))
         """
         _level_map = {
             "INFO": logger.info,
             "WARNING": logger.warning,
             "CRITICAL": logger.critical,
         }
+        had_events = bool(self._events)
         for event in self._events:
             log_fn = _level_map.get(event.level.upper(), logger.info)
             if event.detail:
@@ -110,6 +116,7 @@ class HealLog:
                     event.action,
                 )
         self._events.clear()
+        return had_events
 
     def has_actions(self) -> bool:
         """Return True if any events have been recorded.
