@@ -8,7 +8,7 @@ functionality to eliminate code duplication across the application.
 import os
 import logging
 from typing import Optional, Tuple, Any
-from tkinter import messagebox, filedialog
+from PyQt6.QtWidgets import QMessageBox, QFileDialog
 
 from utils.security_validator import SecurityValidator
 from logger import get_structured_logger, LogContext
@@ -111,21 +111,24 @@ def prompt_for_workbook_if_needed(current_workbook: Optional[Any],
         )
     
     logger.warning(f"No workbook open for {operation_name}, prompting user to open one")
-    response = messagebox.askyesno(
+    response = QMessageBox.question(
+        None,
         "No Workbook Open",
         f"No workbook is currently open for {operation_name}. Would you like to open one now?"
     )
-    
-    if not response:
+
+    if response != QMessageBox.StandardButton.Yes:
         logger.info(f"User declined to open workbook for {operation_name}")
         return WorkbookLoadResult(
             success=False,
             error_message="User declined to open workbook"
         )
-    
-    file_path = filedialog.askopenfilename(
-        title="Open Excel Workbook",
-        filetypes=EXCEL_FILETYPES
+
+    file_path, _ = QFileDialog.getOpenFileName(
+        None,
+        "Open Excel Workbook",
+        "",
+        "Excel files (*.xlsx *.xls);;All files (*.*)"
     )
     
     if not file_path:
@@ -152,29 +155,31 @@ def save_workbook_with_dialog(workbook: Any, title: str = "Save Workbook",
         Tuple[bool, Optional[str]]: (success, file_path)
     """
     try:
-        save_path = filedialog.asksaveasfilename(
-            title=title,
-            defaultextension=".xlsx",
-            filetypes=EXCEL_FILETYPES
+        save_path, _ = QFileDialog.getSaveFileName(
+            None,
+            title,
+            "",
+            "Excel files (*.xlsx *.xls);;All files (*.*)"
         )
-        
+
         if not save_path:
             logger.info("User cancelled save operation")
-            messagebox.showwarning(
+            QMessageBox.warning(
+                None,
                 "Warning",
                 "Operation completed but workbook not saved!"
             )
             return False, None
-        
+
         workbook.save(save_path)
-        messagebox.showinfo("Success", f"{success_message}\n\nWorkbook saved to: {save_path}")
+        QMessageBox.information(None, "Success", f"{success_message}\n\nWorkbook saved to: {save_path}")
         logger.info("Workbook saved successfully", file_path=save_path)
         return True, save_path
-        
+
     except Exception as e:
         error_msg = f"Failed to save workbook: {str(e)}"
         logger.error("Failed to save workbook", error=str(e))
-        messagebox.showerror("Error", error_msg)
+        QMessageBox.critical(None, "Error", error_msg)
         return False, None
 
 
@@ -191,10 +196,10 @@ def ensure_workbook_loaded(current_workbook: Optional[Any],
         Tuple[bool, Optional[Any], Optional[str]]: (success, workbook, error_message)
     """
     result = prompt_for_workbook_if_needed(current_workbook, operation_name)
-    
+
     if not result.success:
         if result.error_message and "declined" not in result.error_message and "cancelled" not in result.error_message:
-            messagebox.showerror("Error", result.error_message)
+            QMessageBox.critical(None, "Error", result.error_message)
         return False, None, result.error_message
     
     return True, result.workbook, None
@@ -214,7 +219,8 @@ def validate_worksheet_exists(workbook: Any, worksheet_name: str) -> bool:
     try:
         if worksheet_name not in workbook.sheetnames:
             logger.warning(f"Worksheet '{worksheet_name}' not found in workbook")
-            messagebox.showerror(
+            QMessageBox.critical(
+                None,
                 "Worksheet Not Found",
                 f"The '{worksheet_name}' worksheet was not found in the workbook.\n\n"
                 f"Available worksheets: {', '.join(workbook.sheetnames)}"
@@ -223,7 +229,7 @@ def validate_worksheet_exists(workbook: Any, worksheet_name: str) -> bool:
         return True
     except Exception as e:
         logger.error(f"Error validating worksheet existence: {e}")
-        messagebox.showerror("Error", f"Failed to validate worksheet: {str(e)}")
+        QMessageBox.critical(None, "Error", f"Failed to validate worksheet: {str(e)}")
         return False
 
 
@@ -258,7 +264,8 @@ class WorkbookOperationContext:
         """Exit the context and handle any exceptions."""
         if exc_type is not None:
             logger.exception(f"Exception during {self.operation_name}")
-            messagebox.showerror(
+            QMessageBox.critical(
+                None,
                 "Error",
                 f"An error occurred during {self.operation_name}:\n{str(exc_val)}"
             )

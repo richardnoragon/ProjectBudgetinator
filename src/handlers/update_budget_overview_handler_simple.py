@@ -1,3 +1,4 @@
+from PyQt6.QtWidgets import QMessageBox
 """
 Simplified Budget Overview update handler for ProjectBudgetinator.
 
@@ -5,8 +6,6 @@ This module provides a simplified, robust implementation that handles
 missing dependencies gracefully and provides detailed error reporting.
 """
 
-import tkinter as tk
-from tkinter import messagebox
 from typing import Dict, Any, List, Optional, Tuple
 import traceback
 
@@ -338,7 +337,7 @@ class SimpleBudgetOverviewHandler:
             if not deps_ok:
                 if DEBUG_ENABLED:
                     self.show_debug_window("Dependency Check Failed", deps_info)
-                messagebox.showerror("Error", "Missing dependencies. Please check the debug window for details.")
+                QMessageBox.critical(None, "Error", "Missing dependencies. Please check the debug window for details.")
                 return False
             
             # Validate Budget Overview worksheet exists
@@ -346,13 +345,13 @@ class SimpleBudgetOverviewHandler:
                 error_msg = f"'{self.budget_overview_sheet_name}' worksheet not found in workbook.\n\nAvailable worksheets:\n" + "\n".join(workbook.sheetnames)
                 if DEBUG_ENABLED:
                     self.show_debug_window("Validation Error", error_msg)
-                messagebox.showerror("Error", f"'{self.budget_overview_sheet_name}' worksheet not found.")
+                QMessageBox.critical(None, "Error", f"'{self.budget_overview_sheet_name}' worksheet not found.")
                 return False
             
             # Get partner worksheets
             partner_sheets = self.get_partner_worksheets(workbook)
             if not partner_sheets:
-                messagebox.showwarning("Warning", "No partner worksheets found (P2-P20).")
+                QMessageBox.warning(None, "Warning", "No partner worksheets found (P2-P20).")
                 return False
             
             # Get Budget Overview worksheet
@@ -375,17 +374,17 @@ class SimpleBudgetOverviewHandler:
                     continue
             
             if updated_count > 0:
-                messagebox.showinfo("Success", f"Updated {updated_count} partner(s) in Budget Overview.")
+                QMessageBox.information(None, "Success", f"Updated {updated_count} partner(s) in Budget Overview.")
                 return True
             else:
-                messagebox.showerror("Error", "No partners were updated successfully.")
+                QMessageBox.critical(None, "Error", "No partners were updated successfully.")
                 return False
                 
         except Exception as e:
             error_msg = f"Critical error during Budget Overview update:\n{str(e)}\n\nTraceback:\n{traceback.format_exc()}"
             if DEBUG_ENABLED:
                 self.show_debug_window("Critical Error", error_msg)
-            messagebox.showerror("Error", f"Update failed: {str(e)}")
+            QMessageBox.critical(None, "Error", f"Update failed: {str(e)}")
             return False
 
 
@@ -411,7 +410,7 @@ def update_budget_overview_with_progress(parent_window, workbook) -> bool:
             close_btn = tk.Button(debug_window, text="Close", command=debug_window.destroy)
             close_btn.pack(pady=5)
             
-            messagebox.showerror("Error", f"Handler creation failed: {str(e)}")
+            QMessageBox.critical(None, "Error", f"Handler creation failed: {str(e)}")
         else:
             # For automatic operations, just print the error (no logger available)
             print(f"Budget Overview Handler Error: {error_msg}")

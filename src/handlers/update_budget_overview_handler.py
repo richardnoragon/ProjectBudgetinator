@@ -6,7 +6,6 @@ with data from partner worksheets after partner add/edit operations.
 """
 
 import datetime
-import tkinter as tk
 from typing import Dict, Any, List, Optional, Tuple, Union, TYPE_CHECKING
 
 # Conditional imports for type hints
