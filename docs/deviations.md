@@ -29,7 +29,7 @@ match what the Constitution currently specifies or mandates.
 | DEV-010 | §5 | `src/auth/` contains 5 extra modules absent from §5 architecture tree | `resolved` |
 | DEV-011 | §5 | `src/services/` non-canonical structure; `backup_service.py` absent, 4 non-canonical modules present | `resolved` |
 | DEV-012 | §5 | `src/database/` present; §5 mandates `src/db/` with different name and stub structure | `resolved` |
-| DEV-013 | §5, §9 | `src/gui/` missing 3 canonical modules; non-canonical Tkinter-era files present | `open` |
+| DEV-013 | §5, §9 | `src/gui/` missing 3 canonical modules; non-canonical Tkinter-era files present | `resolved` |
 | DEV-014 | §5 | `src/validation/` directory absent; `src/validation.py` exists as single flat file instead | `resolved` |
 | DEV-015 | §2.1, §2.3, §7.3, §8.4, §12, §14.2 | Multiple Ph1 deliverable documents and files absent from repository | `open` |
 | DEV-016 | §7.1, §7.2, §12 | `Dockerfile`, `docker-compose.yml`, `.dockerignore` all absent — Docker baseline unestablished | `resolved` |
@@ -175,7 +175,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview), §9 (User Experience Principles) |
 | **Description** | The §5 architecture tree specifies three canonical modules in `src/gui/`: `main_window.py` (main PyQt6 application window), `template_editor.py` (template creation/editing view), and `table_view.py` (editable data table widget). All three are absent. What currently exists: `batch_operations.py`, `dialogs.py`, `enhanced_preferences.py`, `menu.py`, `menu_setup.py`, `performance_monitor_gui.py`, `progress_dialog.py`, `theme_manager.py`, `window.py`, `window_manager.py`, `auth/` (sub-package), `__init__.py` — none of these are in the §5 canonical `src/gui/` tree. Note: `position_preferences.py` was removed in M8 (DEV-003 resolved). The non-canonical Tkinter-era files are now migrated to PyQt6 (DEV-001 resolved); this entry specifically records the remaining absence of the three mandated PyQt6 modules. |
 | **Rationale** | Pre-constitution inheritance. `src/gui/` was populated with Tkinter-era modules before the §5 architecture tree was ratified with PyQt6 as the GUI framework. The three mandated PyQt6 modules have not yet been created. |
-| **Resolution status** | `open` — The three mandated PyQt6 modules (`main_window.py`, `template_editor.py`, `table_view.py`) must be created before the **Ph1 gate** (§12). Resolution of this deviation depends in part on DEV-001 (PyQt6 migration). Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/gui/` canonical modules item). |
+| **Resolution status** | `resolved` — M9 created `src/gui/main_window.py` (full PyQt6 MainWindow with menu bar and all §9.1 menu items). M10.1 replaced the M2 stub in `src/gui/template_editor.py` with the full `TemplateEditor(QDialog)` implementation (§8.1, §2.1). M10.2 replaced the M2 stub in `src/gui/table_view.py` with the full `TableView(QTableWidget)` implementation (§9, §5.1). All three mandated canonical modules now exist with full Ph1 implementations. Resolved M9–M10 (2026). |
 
 ---
 
