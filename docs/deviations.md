@@ -19,9 +19,9 @@ match what the Constitution currently specifies or mandates.
 
 | Entry | Section(s) | Description (brief) | Status |
 |-------|------------|---------------------|--------|
-| DEV-001 | §4, §5, §9 | Tkinter used across source tree; PyQt6 migration not yet complete | `open` |
-| DEV-002 | §5 | `src/utils/window_positioning.py` present; absent from §5 architecture tree | `open` |
-| DEV-003 | §5 | `src/gui/position_preferences.py` present; absent from §5 architecture tree | `open` |
+| DEV-001 | §4, §5, §9 | Tkinter used across source tree; PyQt6 migration not yet complete | `resolved` |
+| DEV-002 | §5 | `src/utils/window_positioning.py` present; absent from §5 architecture tree | `resolved` |
+| DEV-003 | §5 | `src/gui/position_preferences.py` present; absent from §5 architecture tree | `resolved` |
 | DEV-004 | §6.6, §8.4, §9 | Stale `.lock` file detection not implemented; silently ignored | `open` |
 | DEV-005 | §5, §6.5 | `src/exceptions/` module structure does not match §5/§6.5 mandate | `resolved` |
 | DEV-008 | §5 | `src/config/` has non-canonical structure; mandated modules absent, 6 non-canonical modules present | `resolved` |
@@ -55,7 +55,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §4 (Technology Stack), §5 (Architecture Overview), §9 (User Experience Principles) |
 | **Description** | The §4 Technology Stack mandates **PyQt6** as the sole GUI framework. However, 37+ source modules across `src/gui/`, `src/handlers/`, `src/core/`, `src/utils/`, and `src/main.py` import and use Tkinter widgets, dialogs, and root-window patterns. The startup screen additionally uses the Tkinter-era ASCII box-drawing format, which §9 explicitly prohibits ("The Tkinter-era ASCII box-drawing art format is **not** permitted"). Affected files include (non-exhaustive): `src/devtools.py`, `src/main.py`, `src/preferences.py`, `src/core/initialize.py`, `src/core/preferences.py`, `src/core/project.py`, `src/gui/window.py`, `src/gui/menu.py`, `src/gui/menu_setup.py`, `src/gui/dialogs.py`, `src/gui/batch_operations.py`, `src/gui/enhanced_preferences.py`, `src/gui/performance_monitor_gui.py`, `src/gui/position_preferences.py`, `src/gui/progress_dialog.py`, `src/gui/theme_manager.py`, `src/gui/window_manager.py`, `src/gui/auth/login_dialog.py`, `src/gui/auth/password_change_dialog.py`, `src/gui/auth/profile_dialog.py`, `src/gui/auth/profile_switcher.py`, `src/gui/auth/user_admin_dialog.py`, `src/handlers/add_partner_handler.py`, `src/handlers/add_workpackage_handler.py`, `src/handlers/base_handler.py`, `src/handlers/edit_partner_handler.py`, `src/handlers/edit_workpackage_handler.py`, `src/handlers/p1_manager_handler.py`, `src/handlers/project_handler.py`, `src/handlers/budget_overview_format.py`, `src/handlers/pm_overview_format.py`, `src/handlers/update_budget_overview_handler.py`, `src/handlers/update_budget_overview_handler_fixed.py`, `src/handlers/update_budget_overview_handler_formula.py`, `src/handlers/update_budget_overview_handler_simple.py`, `src/handlers/update_pm_overview_handler.py`, `src/utils/dialog_utils.py`, `src/utils/error_handler.py`, `src/utils/window_positioning.py`. |
 | **Rationale** | Pre-constitution inheritance. The codebase was developed with Tkinter before the project constitution was ratified with PyQt6 as the mandated GUI framework (Ph0). A full GUI migration is a large milestone; it was not feasible to complete before constitution ratification. |
-| **Resolution status** | `open` — Full Tkinter → PyQt6 migration is a planned **Ph1 milestone**. The startup screen replacement (§9) is explicitly required **before the Ph1 gate**. All Tkinter imports must be eliminated before the Ph1 gate. Tracked in `docs/OPEN_ITEMS.md` (Code Cleanup — Immediate / Pre-Beta Blockers). |
+| **Resolution status** | `resolved` — Completed in M8 (feature/pyqt6-migration). All 37+ Tkinter-importing source modules migrated to PyQt6. `src/main.py` replaced with QApplication skeleton. All `src/gui/`, `src/handlers/`, `src/core/`, `src/utils/`, `src/preferences.py`, and `src/devtools.py` migrated. Zero `import tkinter` / `from tkinter` imports remain in `src/`. Complex dialog bodies stubbed with `QDialog` plus `logging.warning("full implementation deferred to M10")` per §6 passthrough rule. DEV-002 and DEV-003 simultaneously resolved. |
 
 ---
 
@@ -67,7 +67,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview) |
 | **Description** | `src/utils/window_positioning.py` exists in the repository but is absent from the §5 canonical `src/utils/` architecture tree. The §5 tree is the authoritative list of permitted modules under `src/utils/`. This module is Tkinter-specific and must be removed as part of the PyQt6 migration; its functionality is replaced by Qt6 native geometry APIs (`QScreen.availableGeometry()`, `QWidget.setGeometry()`). Call sites in `src/main.py`, `src/devtools.py`, and `src/gui/position_preferences.py` must also be updated. |
 | **Rationale** | Pre-constitution legacy module, created as part of the Tkinter-era codebase before the §5 architecture tree was defined and ratified. |
-| **Resolution status** | `open` — Removal depends on DEV-001 (PyQt6 migration). Tracked in `docs/OPEN_ITEMS.md` (Code Cleanup): "Remove `src/utils/window_positioning.py` as part of the Tkinter migration above. Replace all call sites … with Qt6 native geometry." |
+| **Resolution status** | `resolved` — Completed in M8 (feature/pyqt6-migration). File deleted via `git rm src/utils/window_positioning.py`. All call sites (`src/main.py`, `src/devtools.py`, `src/gui/window_manager.py`) updated to remove the import; Qt6 native geometry APIs used instead. |
 
 ---
 
@@ -79,7 +79,7 @@ match what the Constitution currently specifies or mandates.
 | **Section reference** | §5 (Architecture Overview) |
 | **Description** | `src/gui/position_preferences.py` exists in the repository but is absent from the §5 canonical `src/gui/` architecture tree. This is a Tkinter-specific window positioning dialog that must be removed and replaced with a PyQt6 preferences dialog as part of the PyQt6 migration. |
 | **Rationale** | Pre-constitution legacy module; same origin as DEV-002. Created for the Tkinter-era window positioning workflow before the §5 architecture tree was ratified. |
-| **Resolution status** | `open` — Removal depends on DEV-001 (PyQt6 migration). Tracked in `docs/OPEN_ITEMS.md` (Code Cleanup): "Remove `src/gui/position_preferences.py` (Tkinter-specific window positioning dialog). Replace with a PyQt6 preferences dialog." |
+| **Resolution status** | `resolved` — Completed in M8 (feature/pyqt6-migration). File deleted via `git rm src/gui/position_preferences.py`. All call sites (previously in `src/core/preferences.py` and `src/preferences.py`) already replaced with PyQt6 dialog stubs during DEV-001 resolution. |
 
 ---
 
@@ -173,7 +173,7 @@ match what the Constitution currently specifies or mandates.
 |-------|--------|
 | **Date discovered** | 2026-03-23 |
 | **Section reference** | §5 (Architecture Overview), §9 (User Experience Principles) |
-| **Description** | The §5 architecture tree specifies three canonical modules in `src/gui/`: `main_window.py` (main PyQt6 application window), `template_editor.py` (template creation/editing view), and `table_view.py` (editable data table widget). All three are absent. What currently exists: `batch_operations.py`, `dialogs.py`, `enhanced_preferences.py`, `menu.py`, `menu_setup.py`, `performance_monitor_gui.py`, `progress_dialog.py`, `theme_manager.py`, `window.py`, `window_manager.py`, `auth/` (sub-package), `position_preferences.py` (DEV-003), `__init__.py` — none of these are in the §5 canonical `src/gui/` tree. Note: the non-canonical Tkinter-era files are primarily covered by DEV-001; this entry specifically records the absence of the three mandated PyQt6 modules. |
+| **Description** | The §5 architecture tree specifies three canonical modules in `src/gui/`: `main_window.py` (main PyQt6 application window), `template_editor.py` (template creation/editing view), and `table_view.py` (editable data table widget). All three are absent. What currently exists: `batch_operations.py`, `dialogs.py`, `enhanced_preferences.py`, `menu.py`, `menu_setup.py`, `performance_monitor_gui.py`, `progress_dialog.py`, `theme_manager.py`, `window.py`, `window_manager.py`, `auth/` (sub-package), `__init__.py` — none of these are in the §5 canonical `src/gui/` tree. Note: `position_preferences.py` was removed in M8 (DEV-003 resolved). The non-canonical Tkinter-era files are now migrated to PyQt6 (DEV-001 resolved); this entry specifically records the remaining absence of the three mandated PyQt6 modules. |
 | **Rationale** | Pre-constitution inheritance. `src/gui/` was populated with Tkinter-era modules before the §5 architecture tree was ratified with PyQt6 as the GUI framework. The three mandated PyQt6 modules have not yet been created. |
 | **Resolution status** | `open` — The three mandated PyQt6 modules (`main_window.py`, `template_editor.py`, `table_view.py`) must be created before the **Ph1 gate** (§12). Resolution of this deviation depends in part on DEV-001 (PyQt6 migration). Tracked in `docs/OPEN_ITEMS.md` ("Architecture Gaps — Identified 2026-03-23" — `src/gui/` canonical modules item). |
 

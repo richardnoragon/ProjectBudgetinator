@@ -1,57 +1,113 @@
 """
-GUI setup functions for the main window.
+Main window factory helpers for PyQt6.
+
+Provides create_main_window(), create_status_bar(), create_toolbar(),
+and setup_gui() as thin wrappers used during the M8→M9 migration.
+Full window implementation lives in M9 (startup sequence milestone).
+
+Example usage::
+
+    from gui.window import create_main_window, setup_gui
+    window = create_main_window()
+    components = setup_gui(window)
 """
-import tkinter as tk
-from tkinter import ttk
+import logging
+from typing import Dict, Any, Optional
+
+from PyQt6.QtWidgets import (
+    QMainWindow, QStatusBar, QToolBar, QWidget, QLabel
+)
+
+logger = logging.getLogger(__name__)
 
 
-def create_main_window():
-    """Create and configure the main application window."""
-    root = tk.Tk()
-    root.title("Project Budgetinator")
-    root.geometry("800x600")
-    
-    # Configure style
-    style = ttk.Style()
-    style.theme_use('default')
-    
-    return root
+def create_main_window() -> QMainWindow:
+    """Create and return the main application window.
+
+    Returns:
+        QMainWindow: Configured main window instance (not yet shown).
+
+    Example::
+
+        window = create_main_window()
+        window.show()
+    """
+    window = QMainWindow()
+    window.setWindowTitle("Project Budgetinator")
+    window.resize(1024, 768)
+    logger.debug("Main window created")
+    return window
 
 
-def create_status_bar(root):
-    """Create a status bar at the bottom of the main window."""
-    status_bar = ttk.Label(
-        root,
-        text="Ready",
-        relief=tk.SUNKEN,
-        anchor=tk.W,
-        padding=(5, 2)
-    )
-    status_bar.pack(side=tk.BOTTOM, fill=tk.X)
+def create_status_bar(window: QMainWindow) -> QStatusBar:
+    """Create and attach a status bar to *window*.
+
+    Args:
+        window: The QMainWindow to attach the status bar to.
+
+    Returns:
+        QStatusBar: The created status bar.
+
+    Example::
+
+        bar = create_status_bar(window)
+        bar.showMessage("Ready")
+    """
+    status_bar = QStatusBar()
+    window.setStatusBar(status_bar)
+    status_bar.showMessage("Ready")
+    logger.debug("Status bar created")
     return status_bar
 
 
-def create_toolbar(root):
-    """Create a toolbar with common actions."""
-    toolbar = ttk.Frame(root)
-    toolbar.pack(side=tk.TOP, fill=tk.X)
-    
-    # Add toolbar buttons here
+def create_toolbar(window: QMainWindow) -> QToolBar:
+    """Create and attach a toolbar to *window*.
+
+    Args:
+        window: The QMainWindow to attach the toolbar to.
+
+    Returns:
+        QToolBar: The created toolbar.
+
+    Example::
+
+        toolbar = create_toolbar(window)
+    """
+    toolbar = QToolBar("Main Toolbar")
+    window.addToolBar(toolbar)
+    logger.debug("Toolbar created")
     return toolbar
 
 
-def setup_gui(root):
-    """Set up the complete GUI layout."""
-    # Create main components
-    toolbar = create_toolbar(root)
-    status_bar = create_status_bar(root)
-    
-    # Create main content area
-    main_frame = ttk.Frame(root)
-    main_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
-    
+def setup_gui(window: QMainWindow) -> Dict[str, Any]:
+    """Assemble all standard GUI components for *window*.
+
+    Args:
+        window: The QMainWindow to configure.
+
+    Returns:
+        Dict[str, Any]: Mapping of component names to instances::
+
+            {
+                "toolbar": QToolBar,
+                "status_bar": QStatusBar,
+                "main_frame": QWidget,
+            }
+
+    Example::
+
+        components = setup_gui(window)
+        components["status_bar"].showMessage("Loaded")
+    """
+    toolbar = create_toolbar(window)
+    status_bar = create_status_bar(window)
+
+    main_frame = QWidget()
+    window.setCentralWidget(main_frame)
+
+    logger.debug("GUI setup complete")
     return {
-        'toolbar': toolbar,
-        'status_bar': status_bar,
-        'main_frame': main_frame
+        "toolbar": toolbar,
+        "status_bar": status_bar,
+        "main_frame": main_frame,
     }

@@ -1,18 +1,34 @@
-"""
-Centralized exception handling system for ProjectBudgetinator.
+"""Centralized exception handling system for ProjectBudgetinator.
 
 Provides consistent error handling across all modules with proper
-logging, user feedback, and error recovery mechanisms.
+logging, user feedback, and error recovery mechanisms.  All Tkinter
+dialog calls have been replaced with PyQt6 :class:`QMessageBox` in M8.
+
+Example::
+
+    from utils.error_handler import setup_error_handling, handle_exceptions
+
+    setup_error_handling()
+
+    @handle_exceptions
+    def my_operation():
+        ...
 """
+
+from __future__ import annotations
 
 import functools
 import logging
 import traceback
-import tkinter as tk
-from tkinter import messagebox
-from typing import Any, Callable, Optional, Type, Union
 import threading
 from contextvars import ContextVar
+from typing import Any, Callable, Optional
+
+try:
+    from PyQt6.QtWidgets import QMessageBox, QWidget
+    _PYQT6_AVAILABLE = True
+except ImportError:  # pragma: no cover
+    _PYQT6_AVAILABLE = False
 
 # Import structured logging
 from logger import get_structured_logger, LogContext
@@ -20,14 +36,61 @@ from logger import get_structured_logger, LogContext
 logger = get_structured_logger(__name__)
 
 # Context variable for operation tracking
-operation_id = ContextVar('operation_id', default=None)
+operation_id: ContextVar[str | None] = ContextVar("operation_id", default=None)
+
+
+def _show_qt_error(title: str, message: str, parent: object = None) -> None:
+    """Show a QMessageBox critical dialog, or log to stderr if PyQt6 absent."""
+    if _PYQT6_AVAILABLE:
+        pw = parent if isinstance(parent, QWidget) else None
+        QMessageBox.critical(pw, title, message)  # type: ignore[arg-type]
+    else:
+        import sys
+        print(f"ERROR — {title}: {message}", file=sys.stderr)
+
+
+def _show_qt_warning(title: str, message: str, parent: object = None) -> None:
+    """Show a QMessageBox warning dialog, or log to stderr if PyQt6 absent."""
+    if _PYQT6_AVAILABLE:
+        pw = parent if isinstance(parent, QWidget) else None
+        QMessageBox.warning(pw, title, message)  # type: ignore[arg-type]
+    else:
+        import sys
+        print(f"WARNING — {title}: {message}", file=sys.stderr)
+
+
+def _show_qt_info(title: str, message: str, parent: object = None) -> None:
+    """Show a QMessageBox information dialog, or log to stderr if PyQt6 absent."""
+    if _PYQT6_AVAILABLE:
+        pw = parent if isinstance(parent, QWidget) else None
+        QMessageBox.information(pw, title, message)  # type: ignore[arg-type]
+    else:
+        print(f"INFO — {title}: {message}")
 
 
 class ErrorContext:
-    """Context information for error handling."""
-    
-    def __init__(self, operation: str = None, user_id: str = None, 
-                 file_path: str = None, additional_info: dict = None):
+    """Context information for error handling.
+
+    Example::
+
+        ctx = ErrorContext(operation="save_workbook", file_path="/data/budget.xlsx")
+    """
+
+    def __init__(
+        self,
+        operation: str | None = None,
+        user_id: str | None = None,
+        file_path: str | None = None,
+        additional_info: dict | None = None,
+    ) -> None:
+        """Initialise error context.
+
+        Args:
+            operation: Name of the failing operation.
+            user_id: Current username (for log correlation).
+            file_path: File being processed, if any.
+            additional_info: Extra key/value context for log entries.
+        """
         self.operation = operation
         self.user_id = user_id
         self.file_path = file_path
@@ -35,201 +98,303 @@ class ErrorContext:
         self.timestamp = logging.Formatter().formatTime(
             logging.LogRecord(
                 name="", level=0, pathname="", lineno=0,
-                msg="", args=(), exc_info=None
+                msg="", args=(), exc_info=None,
             )
         )
 
 
 class ValidationResult:
-    """Result of validation operations."""
-    
-    def __init__(self, valid: bool = True, errors: list = None, 
-                 warnings: list = None):
+    """Result of validation operations.
+
+    Example::
+
+        result = ValidationResult()
+        result.add_error("Name is required")
+        if not result.valid:
+            show_error("Validation", result.errors[0])
+    """
+
+    def __init__(
+        self,
+        valid: bool = True,
+        errors: list[str] | None = None,
+        warnings: list[str] | None = None,
+    ) -> None:
+        """Initialise with optional pre-populated lists.
+
+        Args:
+            valid: Initial validity state.
+            errors: Pre-populated error messages.
+            warnings: Pre-populated warning messages.
+        """
         self.valid = valid
-        self.errors = errors or []
-        self.warnings = warnings or []
-    
-    def add_error(self, message: str):
-        """Add an error message."""
+        self.errors: list[str] = errors or []
+        self.warnings: list[str] = warnings or []
+
+    def add_error(self, message: str) -> None:
+        """Append an error and mark the result invalid.
+
+        Args:
+            message: Human-readable error description.
+        """
         self.errors.append(message)
         self.valid = False
-    
-    def add_warning(self, message: str):
-        """Add a warning message."""
+
+    def add_warning(self, message: str) -> None:
+        """Append a warning (does not affect validity).
+
+        Args:
+            message: Human-readable warning description.
+        """
         self.warnings.append(message)
 
 
 class ErrorHandler:
-    """Centralized error handling system."""
-    
-    def __init__(self, parent_window: tk.Tk = None):
+    """Centralized error handling system.
+
+    Example::
+
+        handler = ErrorHandler()
+        try:
+            risky_operation()
+        except Exception as exc:
+            handler.log_error(exc)
+            handler.show_error_dialog("Operation failed", str(exc))
+    """
+
+    def __init__(self, parent_window: object = None) -> None:
+        """Initialise with an optional parent widget.
+
+        Args:
+            parent_window: Parent :class:`QWidget` for dialogs (or ``None``).
+        """
         self.parent = parent_window
         self.logger = logging.getLogger(f"{__name__}.ErrorHandler")
-    
+
     @staticmethod
     def generate_operation_id() -> str:
-        """Generate a unique operation ID for tracking."""
+        """Generate a short unique operation ID for log correlation.
+
+        Returns:
+            8-character hex string.
+
+        Example::
+
+            op_id = ErrorHandler.generate_operation_id()
+        """
         import uuid
         return str(uuid.uuid4())[:8]
-    
+
     @staticmethod
-    def set_operation_context(operation: str, **kwargs):
-        """Set operation context for error tracking."""
-        token = operation_id.set(ErrorHandler.generate_operation_id())
-        return token
-    
+    def set_operation_context(operation: str, **kwargs: Any) -> object:
+        """Set operation context for error tracking.
+
+        Args:
+            operation: Name of the current operation.
+            **kwargs: Additional context (currently unused).
+
+        Returns:
+            Context variable token (pass to :meth:`clear_operation_context`).
+        """
+        return operation_id.set(ErrorHandler.generate_operation_id())
+
     @staticmethod
-    def clear_operation_context(token):
-        """Clear operation context."""
-        operation_id.reset(token)
-    
-    def log_error(self, exception: Exception, context: ErrorContext = None):
-        """Log error with context information."""
+    def clear_operation_context(token: object) -> None:
+        """Clear operation context.
+
+        Args:
+            token: Token returned by :meth:`set_operation_context`.
+        """
+        operation_id.reset(token)  # type: ignore[arg-type]
+
+    def log_error(
+        self, exception: Exception, context: ErrorContext | None = None
+    ) -> None:
+        """Log an exception with structured context.
+
+        Args:
+            exception: The exception to log.
+            context: Optional :class:`ErrorContext` with additional metadata.
+        """
         if context is None:
             context = ErrorContext()
-        
+
         log_entry = {
-            'operation_id': operation_id.get(),
-            'operation': context.operation,
-            'user_id': context.user_id,
-            'file_path': context.file_path,
-            'error_type': type(exception).__name__,
-            'error_message': str(exception),
-            'traceback': traceback.format_exc(),
-            'additional_info': context.additional_info,
-            'timestamp': context.timestamp
+            "operation_id": operation_id.get(),
+            "operation": context.operation,
+            "user_id": context.user_id,
+            "file_path": context.file_path,
+            "error_type": type(exception).__name__,
+            "error_message": str(exception),
+            "traceback": traceback.format_exc(),
+            "additional_info": context.additional_info,
+            "timestamp": context.timestamp,
         }
-        
+
         self.logger.error(
-            f"Error in {context.operation or 'unknown operation'}: {str(exception)}",
-            extra={'error_context': log_entry}
+            "Error in %s: %s",
+            context.operation or "unknown operation",
+            exception,
+            extra={"error_context": log_entry},
         )
-    
-    def show_error_dialog(self, title: str, message: str, 
-                         detail: str = None, parent=None):
-        """Show error dialog to user."""
-        parent = parent or self.parent
-        
-        if detail:
-            messagebox.showerror(title, f"{message}\n\nDetails: {detail}", 
-                               parent=parent)
-        else:
-            messagebox.showerror(title, message, parent=parent)
-    
-    def show_warning_dialog(self, title: str, message: str, parent=None):
-        """Show warning dialog to user."""
-        parent = parent or self.parent
-        messagebox.showwarning(title, message, parent=parent)
-    
-    def show_info_dialog(self, title: str, message: str, parent=None):
-        """Show info dialog to user."""
-        parent = parent or self.parent
-        messagebox.showinfo(title, message, parent=parent)
+
+    def show_error_dialog(
+        self,
+        title: str,
+        message: str,
+        detail: str | None = None,
+        parent: object = None,
+    ) -> None:
+        """Show an error dialog to the user.
+
+        Args:
+            title: Dialog title.
+            message: Primary error message.
+            detail: Optional additional detail appended to message.
+            parent: Optional parent widget.
+        """
+        full_msg = f"{message}\n\nDetails: {detail}" if detail else message
+        _show_qt_error(title, full_msg, parent or self.parent)
+
+    def show_warning_dialog(
+        self, title: str, message: str, parent: object = None
+    ) -> None:
+        """Show a warning dialog.
+
+        Args:
+            title: Dialog title.
+            message: Warning message.
+            parent: Optional parent widget.
+        """
+        _show_qt_warning(title, message, parent or self.parent)
+
+    def show_info_dialog(
+        self, title: str, message: str, parent: object = None
+    ) -> None:
+        """Show an informational dialog.
+
+        Args:
+            title: Dialog title.
+            message: Information message.
+            parent: Optional parent widget.
+        """
+        _show_qt_info(title, message, parent or self.parent)
 
 
 class ExceptionHandler:
-    """Decorator-based exception handling system."""
-    
-    def __init__(self, parent_window: tk.Tk = None):
-        self.error_handler = ErrorHandler(parent_window)
-    
-    @staticmethod
-    def handle_exceptions(show_dialog: bool = True, 
-                         log_error: bool = True,
-                         return_value: Any = None,
-                         parent=None):
-        """
-        Decorator for consistent exception handling.
-        
+    """Decorator-based exception handling system.
+
+    Example::
+
+        @ExceptionHandler.handle_exceptions(show_dialog=True)
+        def load_workbook(path):
+            ...
+    """
+
+    def __init__(self, parent_window: object = None) -> None:
+        """Initialise with optional parent widget.
+
         Args:
-            show_dialog: Whether to show error dialog to user
-            log_error: Whether to log the error
-            return_value: Value to return on exception
-            parent: Parent window for dialogs
+            parent_window: Parent widget for dialogs.
+        """
+        self.error_handler = ErrorHandler(parent_window)
+
+    @staticmethod
+    def handle_exceptions(
+        show_dialog: bool = True,
+        log_error: bool = True,
+        return_value: Any = None,
+        parent: object = None,
+    ) -> Callable:
+        """Decorator for consistent exception handling.
+
+        Args:
+            show_dialog: Whether to show an error dialog on exception.
+            log_error: Whether to log the exception.
+            return_value: Value to return when an exception is caught.
+            parent: Parent widget for dialogs.
+
+        Returns:
+            Decorator function.
+
+        Example::
+
+            @ExceptionHandler.handle_exceptions(return_value=False)
+            def risky() -> bool:
+                ...
         """
         def decorator(func: Callable) -> Callable:
             @functools.wraps(func)
-            def wrapper(*args, **kwargs):
+            def wrapper(*args: Any, **kwargs: Any) -> Any:
                 try:
                     return func(*args, **kwargs)
-                except FileNotFoundError as e:
+                except FileNotFoundError as exc:
                     if log_error:
-                        logger.error(f"File not found: {e}")
+                        logger.error("File not found: %s", exc)
                     if show_dialog:
-                        messagebox.showerror("File Error", 
-                                           f"File not found: {str(e)}", 
-                                           parent=parent)
+                        _show_qt_error("File Error", f"File not found: {exc}", parent)
                     return return_value
-                
-                except PermissionError as e:
+                except PermissionError as exc:
                     if log_error:
-                        logger.error(f"Permission denied: {e}")
+                        logger.error("Permission denied: %s", exc)
                     if show_dialog:
-                        messagebox.showerror("Permission Error", 
-                                           f"Permission denied: {str(e)}", 
-                                           parent=parent)
+                        _show_qt_error("Permission Error", f"Permission denied: {exc}", parent)
                     return return_value
-                
-                except ValueError as e:
+                except ValueError as exc:
                     if log_error:
-                        logger.error(f"Invalid value: {e}")
+                        logger.error("Invalid value: %s", exc)
                     if show_dialog:
-                        messagebox.showerror("Invalid Input", 
-                                           str(e), 
-                                           parent=parent)
+                        _show_qt_error("Invalid Input", str(exc), parent)
                     return return_value
-                
-                except ConnectionError as e:
+                except ConnectionError as exc:
                     if log_error:
-                        logger.error(f"Connection error: {e}")
+                        logger.error("Connection error: %s", exc)
                     if show_dialog:
-                        messagebox.showerror("Connection Error", 
-                                           f"Connection failed: {str(e)}", 
-                                           parent=parent)
+                        _show_qt_error("Connection Error", f"Connection failed: {exc}", parent)
                     return return_value
-                
-                except MemoryError as e:
+                except MemoryError as exc:
                     if log_error:
-                        logger.error(f"Memory error: {e}")
+                        logger.error("Memory error: %s", exc)
                     if show_dialog:
-                        messagebox.showerror("Memory Error", 
-                                           "Insufficient memory to complete operation", 
-                                           parent=parent)
+                        _show_qt_error("Memory Error", "Insufficient memory to complete operation", parent)
                     return return_value
-                
-                except Exception as e:
+                except Exception as exc:
                     if log_error:
                         logger.exception("Unexpected error occurred")
                     if show_dialog:
-                        messagebox.showerror("Error", 
-                                           f"An unexpected error occurred: {str(e)}", 
-                                           parent=parent)
+                        _show_qt_error("Error", f"An unexpected error occurred: {exc}", parent)
                     return return_value
-            
             return wrapper
         return decorator
-    
+
     @staticmethod
-    def handle_with_context(operation: str = None, **context_kwargs):
-        """
-        Decorator with operation context.
-        
+    def handle_with_context(operation: str | None = None, **context_kwargs: Any) -> Callable:
+        """Decorator with named operation context.
+
         Args:
-            operation: Operation name for logging
-            **context_kwargs: Additional context information
+            operation: Operation name for log correlation.
+            **context_kwargs: Additional context keys forwarded to
+                :class:`ErrorContext`.
+
+        Returns:
+            Decorator function.
+
+        Example::
+
+            @ExceptionHandler.handle_with_context(operation="save_partner")
+            def save_partner(data):
+                ...
         """
         def decorator(func: Callable) -> Callable:
             @functools.wraps(func)
-            def wrapper(*args, **kwargs):
+            def wrapper(*args: Any, **kwargs: Any) -> Any:
                 token = None
                 try:
                     token = ErrorHandler.set_operation_context(operation or func.__name__)
-                    context = ErrorContext(operation=operation or func.__name__, 
-                                         **context_kwargs)
                     return func(*args, **kwargs)
-                except Exception as e:
+                except Exception as exc:
                     error_handler = ErrorHandler()
-                    error_handler.log_error(e, context)
+                    error_handler.log_error(exc, ErrorContext(operation=operation or func.__name__, **context_kwargs))
                     raise
                 finally:
                     if token:
@@ -239,89 +404,120 @@ class ExceptionHandler:
 
 
 class ValidationHandler:
-    """Centralized validation utilities."""
-    
+    """Centralized validation utilities.
+
+    Example::
+
+        result = ValidationHandler.validate_file_path("/data/budget.xlsx")
+        if not result.valid:
+            show_error("Validation", result.errors[0])
+    """
+
     @staticmethod
     def validate_file_path(file_path: str) -> ValidationResult:
-        """Validate file path."""
+        """Validate that *file_path* points to an existing Excel file.
+
+        Args:
+            file_path: Absolute or relative path to check.
+
+        Returns:
+            :class:`ValidationResult` with errors populated on failure.
+        """
         result = ValidationResult()
-        
+
         if not file_path:
             result.add_error("File path is required")
             return result
-        
+
         import os
         if not os.path.exists(file_path):
             result.add_error(f"File does not exist: {file_path}")
         elif not os.path.isfile(file_path):
             result.add_error("Path is not a file")
-        elif not file_path.lower().endswith(('.xlsx', '.xls')):
+        elif not file_path.lower().endswith((".xlsx", ".xls")):
             result.add_error("File must be an Excel file (.xlsx or .xls)")
-        
+
         return result
-    
+
     @staticmethod
     def validate_email(email: str) -> ValidationResult:
-        """Validate email format."""
+        """Validate basic email format.
+
+        Args:
+            email: Email address to validate.
+
+        Returns:
+            :class:`ValidationResult` with an error on bad format.
+        """
         result = ValidationResult()
-        
-        if email and ('@' not in email or 
-                     '.' not in email.split('@')[-1]):
+        if email and ("@" not in email or "." not in email.split("@")[-1]):
             result.add_error("Invalid email format")
-        
         return result
-    
+
     @staticmethod
     def validate_positive_number(value: str, field_name: str) -> ValidationResult:
-        """Validate positive number."""
+        """Validate that *value* is a non-negative number.
+
+        Args:
+            value: String representation of the number.
+            field_name: Label used in error messages.
+
+        Returns:
+            :class:`ValidationResult` with an error if not positive.
+        """
         result = ValidationResult()
-        
         try:
             num = float(value)
             if num < 0:
                 result.add_error(f"{field_name} must be positive")
         except (ValueError, TypeError):
             result.add_error(f"{field_name} must be a valid number")
-        
         return result
 
 
 class RecoveryHandler:
-    """Error recovery and retry mechanisms."""
-    
+    """Error recovery and retry mechanisms.
+
+    Example::
+
+        @RecoveryHandler.retry_on_exception(max_retries=3, delay=0.5)
+        def flaky_network_call():
+            ...
+    """
+
     @staticmethod
-    def retry_on_exception(max_retries: int = 3, delay: float = 1.0):
-        """
-        Decorator for retrying operations on exception.
-        
+    def retry_on_exception(max_retries: int = 3, delay: float = 1.0) -> Callable:
+        """Decorator for retrying on exception with exponential back-off.
+
         Args:
-            max_retries: Maximum number of retry attempts
-            delay: Delay between retries in seconds
+            max_retries: Maximum number of retry attempts.
+            delay: Base delay between retries in seconds.
+
+        Returns:
+            Decorator function.
         """
         def decorator(func: Callable) -> Callable:
             @functools.wraps(func)
-            def wrapper(*args, **kwargs):
+            def wrapper(*args: Any, **kwargs: Any) -> Any:
                 import time
-                
-                last_exception = None
+                last_exception: Exception | None = None
                 for attempt in range(max_retries + 1):
                     try:
                         return func(*args, **kwargs)
-                    except Exception as e:
-                        last_exception = e
+                    except Exception as exc:
+                        last_exception = exc
                         if attempt < max_retries:
                             logger.warning(
-                                f"Retry attempt {attempt + 1}/{max_retries} "
-                                f"for {func.__name__}: {str(e)}"
+                                "Retry attempt %d/%d for %s: %s",
+                                attempt + 1, max_retries, func.__name__, exc,
                             )
-                            time.sleep(delay * (attempt + 1))  # Exponential backoff
+                            time.sleep(delay * (attempt + 1))
                         else:
                             logger.error(
-                                f"Max retries ({max_retries}) exceeded for "
-                                f"{func.__name__}: {str(e)}"
+                                "Max retries (%d) exceeded for %s: %s",
+                                max_retries, func.__name__, exc,
                             )
                             raise last_exception
-                
                 return None
             return wrapper
         return decorator
@@ -332,16 +528,33 @@ handle_exceptions = ExceptionHandler.handle_exceptions()
 handle_with_context = ExceptionHandler.handle_with_context
 
 # Global error handler instance
-global_error_handler = ErrorHandler()
+global_error_handler: ErrorHandler = ErrorHandler()
 
 
-def setup_error_handling(parent_window: tk.Tk = None):
-    """Initialize global error handling system."""
+def setup_error_handling(parent_window: object = None) -> None:
+    """Initialise the global error handling system.
+
+    Args:
+        parent_window: Optional parent :class:`QWidget` for dialogs.
+
+    Example::
+
+        setup_error_handling()
+    """
     global global_error_handler
     global_error_handler = ErrorHandler(parent_window)
     logger.info("Error handling system initialized")
 
 
 def get_error_handler() -> ErrorHandler:
-    """Get the global error handler instance."""
+    """Return the global :class:`ErrorHandler` instance.
+
+    Returns:
+        The singleton :class:`ErrorHandler`.
+
+    Example::
+
+        handler = get_error_handler()
+        handler.show_error_dialog("Oops", "Something went wrong.")
+    """
     return global_error_handler

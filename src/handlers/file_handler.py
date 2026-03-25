@@ -1,9 +1,8 @@
 """
 File management functions for working with Excel workbooks.
 """
-from tkinter import filedialog
-from tkinter import messagebox
 import openpyxl
+from PyQt6.QtWidgets import QFileDialog, QMessageBox
 import os
 import time
 from utils.error_handler import ExceptionHandler
@@ -137,9 +136,11 @@ def _save_file_with_progress(progress_dialog, workbook, filepath):
 @exception_handler.handle_exceptions(show_dialog=True, log_error=True, return_value=(None, None))
 def open_file(parent_window=None):
     """Open an Excel file and return the workbook with progress feedback."""
-    filepath = filedialog.askopenfilename(
-        title="Open Budgetinator File",
-        filetypes=[("Excel files", "*.xlsx"), ("All files", "*.*")]
+    filepath, _ = QFileDialog.getOpenFileName(
+        None,
+        "Open Budgetinator File",
+        "",
+        "Excel files (*.xlsx);;All files (*.*)",
     )
 
     if filepath:
@@ -147,7 +148,7 @@ def open_file(parent_window=None):
             # Validate file path and content
             is_valid, error_msg = SecurityValidator.validate_excel_file(filepath)
             if not is_valid:
-                messagebox.showerror("Security Error", f"Cannot open file: {error_msg}")
+                QMessageBox.critical(None, "Security Error", f"Cannot open file: {error_msg}")
                 logger.warning(f"Security validation failed for file: {filepath}", error=error_msg)
                 return None, None
             
@@ -158,7 +159,7 @@ def open_file(parent_window=None):
                 # Use progress dialog for large files
                 def completion_callback(result):
                     if result and result[0]:
-                        messagebox.showinfo("Success", "File opened successfully!")
+                        QMessageBox.information(None, "Success", "File opened successfully!")
                         
                 show_progress_for_operation(
                     parent_window,
@@ -175,7 +176,7 @@ def open_file(parent_window=None):
                 return workbook, safe_path
                 
         except ValueError as e:
-            messagebox.showerror("Security Error", str(e))
+            QMessageBox.critical(None, "Security Error", str(e))
             logger.warning(f"Security validation error: {str(e)}")
             return None, None
             
@@ -186,10 +187,11 @@ def open_file(parent_window=None):
 def save_file(workbook, filepath=None, parent_window=None):
     """Save the workbook to a file with progress feedback."""
     if not filepath:
-        filepath = filedialog.asksaveasfilename(
-            title="Save Budgetinator File As",
-            defaultextension=".xlsx",
-            filetypes=[("Excel files", "*.xlsx"), ("All files", "*.*")]
+        filepath, _ = QFileDialog.getSaveFileName(
+            None,
+            "Save Budgetinator File As",
+            "",
+            "Excel files (*.xlsx);;All files (*.*)",
         )
 
     if filepath:
@@ -205,7 +207,7 @@ def save_file(workbook, filepath=None, parent_window=None):
                 # Use progress dialog for save operation
                 def completion_callback(result):
                     if result:
-                        messagebox.showinfo("Success", f"File saved successfully to: {safe_path}")
+                        QMessageBox.information(None, "Success", f"File saved successfully to: {safe_path}")
                         
                 show_progress_for_operation(
                     parent_window,
@@ -219,11 +221,11 @@ def save_file(workbook, filepath=None, parent_window=None):
             else:
                 # Fallback to direct saving
                 workbook.save(safe_path)
-                messagebox.showinfo("Success", f"File saved successfully to: {safe_path}")
+                QMessageBox.information(None, "Success", f"File saved successfully to: {safe_path}")
                 return safe_path
                 
         except ValueError as e:
-            messagebox.showerror("Security Error", str(e))
+            QMessageBox.critical(None, "Security Error", str(e))
             logger.warning(f"Security validation error during save: {str(e)}")
             return None
             
@@ -234,9 +236,11 @@ def save_file(workbook, filepath=None, parent_window=None):
 @exception_handler.handle_exceptions(show_dialog=True, log_error=True, return_value=(None, None))
 def open_file_direct():
     """Open an Excel file directly without progress feedback."""
-    filepath = filedialog.askopenfilename(
-        title="Open Budgetinator File",
-        filetypes=[("Excel files", "*.xlsx"), ("All files", "*.*")]
+    filepath, _ = QFileDialog.getOpenFileName(
+        None,
+        "Open Budgetinator File",
+        "",
+        "Excel files (*.xlsx);;All files (*.*)",
     )
 
     if filepath:
@@ -244,7 +248,7 @@ def open_file_direct():
             # Validate file path and content
             is_valid, error_msg = SecurityValidator.validate_excel_file(filepath)
             if not is_valid:
-                messagebox.showerror("Security Error", f"Cannot open file: {error_msg}")
+                QMessageBox.critical(None, "Security Error", f"Cannot open file: {error_msg}")
                 logger.warning(f"Security validation failed for file: {filepath}", error=error_msg)
                 return None, None
             
@@ -255,7 +259,7 @@ def open_file_direct():
             return workbook, safe_path
             
         except ValueError as e:
-            messagebox.showerror("Security Error", str(e))
+            QMessageBox.critical(None, "Security Error", str(e))
             logger.warning(f"Security validation error: {str(e)}")
             return None, None
     return None, None
@@ -265,10 +269,11 @@ def open_file_direct():
 def save_file_direct(workbook, filepath=None):
     """Save the workbook to a file directly without progress feedback."""
     if not filepath:
-        filepath = filedialog.asksaveasfilename(
-            title="Save Budgetinator File As",
-            defaultextension=".xlsx",
-            filetypes=[("Excel files", "*.xlsx"), ("All files", "*.*")]
+        filepath, _ = QFileDialog.getSaveFileName(
+            None,
+            "Save Budgetinator File As",
+            "",
+            "Excel files (*.xlsx);;All files (*.*)",
         )
 
     if filepath:
@@ -281,11 +286,11 @@ def save_file_direct(workbook, filepath=None):
                 safe_path += '.xlsx'
             
             workbook.save(safe_path)
-            messagebox.showinfo("Success", f"File saved successfully to: {safe_path}")
+            QMessageBox.information(None, "Success", f"File saved successfully to: {safe_path}")
             return safe_path
             
         except ValueError as e:
-            messagebox.showerror("Security Error", str(e))
+            QMessageBox.critical(None, "Security Error", str(e))
             logger.warning(f"Security validation error during save: {str(e)}")
             return None
     return None

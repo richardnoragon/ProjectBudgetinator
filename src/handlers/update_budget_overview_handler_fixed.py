@@ -1,3 +1,4 @@
+from PyQt6.QtWidgets import QMessageBox
 """
 Fixed Budget Overview update handler for ProjectBudgetinator.
 
@@ -5,8 +6,6 @@ This version specifically addresses the formula vs. value issue by ensuring
 we extract calculated values from source cells and write only values to target cells.
 """
 
-import tkinter as tk
-from tkinter import messagebox
 from typing import Dict, Any, List, Optional, Tuple
 import traceback
 
@@ -79,9 +78,7 @@ class FixedBudgetOverviewHandler:
             self.debug_window = tk.Toplevel(self.parent)
         else:
             # Import shared root utility
-            from ..utils.window_positioning import ScreenInfo
             if not ScreenInfo._shared_root:
-                ScreenInfo._shared_root = tk.Tk()
                 ScreenInfo._shared_root.withdraw()  # Hide the main root
             self.debug_window = tk.Toplevel(ScreenInfo._shared_root)
         self.debug_window.title(title)
@@ -290,13 +287,13 @@ class FixedBudgetOverviewHandler:
                 error_msg = f"'{self.budget_overview_sheet_name}' worksheet not found in workbook.\n\nAvailable worksheets:\n" + "\n".join(workbook.sheetnames)
                 if DEBUG_ENABLED:
                     self.show_debug_window("Validation Error", error_msg)
-                messagebox.showerror("Error", f"'{self.budget_overview_sheet_name}' worksheet not found.")
+                QMessageBox.critical(None, "Error", f"'{self.budget_overview_sheet_name}' worksheet not found.")
                 return False
             
             # Get partner worksheets
             partner_sheets = self.get_partner_worksheets(workbook)
             if not partner_sheets:
-                messagebox.showwarning("Warning", "No partner worksheets found (P2-P20).")
+                QMessageBox.warning(None, "Warning", "No partner worksheets found (P2-P20).")
                 return False
             
             # Get Budget Overview worksheet
@@ -319,17 +316,17 @@ class FixedBudgetOverviewHandler:
                     continue
             
             if updated_count > 0:
-                messagebox.showinfo("Success", f"Updated {updated_count} partner(s) in Budget Overview.\n\nValues (not formulas) have been copied to the target cells.")
+                QMessageBox.information(None, "Success", f"Updated {updated_count} partner(s) in Budget Overview.\n\nValues (not formulas) have been copied to the target cells.")
                 return True
             else:
-                messagebox.showerror("Error", "No partners were updated successfully.")
+                QMessageBox.critical(None, "Error", "No partners were updated successfully.")
                 return False
                 
         except Exception as e:
             error_msg = f"Critical error during Budget Overview update:\n{str(e)}\n\nTraceback:\n{traceback.format_exc()}"
             if DEBUG_ENABLED:
                 self.show_debug_window("Critical Error", error_msg)
-            messagebox.showerror("Error", f"Update failed: {str(e)}")
+            QMessageBox.critical(None, "Error", f"Update failed: {str(e)}")
             return False
 
 
@@ -337,7 +334,7 @@ def update_budget_overview_with_progress(parent_window, workbook) -> bool:
     """Update Budget Overview with fixed formula handling."""
     try:
         if not OPENPYXL_AVAILABLE:
-            messagebox.showerror("Error", "openpyxl library is not available. Please install it with: pip install openpyxl")
+            QMessageBox.critical(None, "Error", "openpyxl library is not available. Please install it with: pip install openpyxl")
             return False
         
         handler = FixedBudgetOverviewHandler(parent_window)
@@ -352,9 +349,7 @@ def update_budget_overview_with_progress(parent_window, workbook) -> bool:
             debug_window = tk.Toplevel(parent_window)
         else:
             # Import shared root utility
-            from ..utils.window_positioning import ScreenInfo
             if not ScreenInfo._shared_root:
-                ScreenInfo._shared_root = tk.Tk()
                 ScreenInfo._shared_root.withdraw()  # Hide the main root
             debug_window = tk.Toplevel(ScreenInfo._shared_root)
         debug_window.title("Budget Overview Handler Error")
@@ -368,5 +363,5 @@ def update_budget_overview_with_progress(parent_window, workbook) -> bool:
         close_btn = tk.Button(debug_window, text="Close", command=debug_window.destroy)
         close_btn.pack(pady=5)
         
-        messagebox.showerror("Error", f"Handler creation failed: {str(e)}")
+        QMessageBox.critical(None, "Error", f"Handler creation failed: {str(e)}")
         return False

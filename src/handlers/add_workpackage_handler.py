@@ -1,8 +1,10 @@
+import logging
+from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
+from PyQt6.QtCore import Qt
+
 """
 Workpackage management functions for working with Excel workbooks.
 """
-import tkinter as tk
-from tkinter import ttk, messagebox
 from utils.error_handler import ExceptionHandler
 
 # Create exception handler instance
@@ -215,3 +217,49 @@ class AddWorkpackageDialog:
 
 # For backward compatibility
 WorkpackageDialog = AddWorkpackageDialog
+
+class WorkpackageDialog(QDialog):
+    """PyQt6 stub for WorkpackageDialog — full implementation in M10.
+
+    Args:
+        parent: Parent widget.
+    """
+
+    def __init__(self, parent=None, *args, **kwargs) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Add Workpackage")
+        self.result = None
+        self.resize(400, 300)
+        layout = QVBoxLayout(self)
+        layout.addWidget(
+            QLabel(
+                "WorkpackageDialog — full implementation in M10.",
+                alignment=Qt.AlignmentFlag.AlignCenter,
+            )
+        )
+        logging.getLogger(__name__).warning(
+            "WorkpackageDialog: full implementation deferred to M10"
+        )
+
+class WorkpackageInputDialog(QDialog):
+    """PyQt6 stub for WorkpackageInputDialog — full implementation in M10.
+
+    Args:
+        parent: Parent widget.
+    """
+
+    def __init__(self, parent=None, *args, **kwargs) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Workpackage Input")
+        self.result = None
+        self.resize(400, 300)
+        layout = QVBoxLayout(self)
+        layout.addWidget(
+            QLabel(
+                "WorkpackageInputDialog — full implementation in M10.",
+                alignment=Qt.AlignmentFlag.AlignCenter,
+            )
+        )
+        logging.getLogger(__name__).warning(
+            "WorkpackageInputDialog: full implementation deferred to M10"
+        )

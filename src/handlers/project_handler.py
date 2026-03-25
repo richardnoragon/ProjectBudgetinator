@@ -1,8 +1,6 @@
 """
 Project menu handlers and related functions.
 """
-import tkinter as tk
-from tkinter import filedialog
 from gui.dialogs import ProjectSettingsDialog
 from handlers.file_handler import new_file, open_file, save_file
 from handlers.add_partner_handler import (
