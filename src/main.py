@@ -2,15 +2,15 @@
 
 PyQt6 QApplication entry-point for ProjectBudgetinator.
 
-This module replaces the Tkinter-era ``ProjectBudgetinator`` class with a lean
-PyQt6 bootstrap that:
+This module replaces the Tkinter-era ``ProjectBudgetinator`` class with a
+PyQt6 bootstrap that executes the full §8.4 / §9 canonical startup sequence:
 
-* Instantiates ``App`` (the ``QApplication`` subclass from :mod:`src.core.error`)
-  so that the global exception handler is active from the first event delivered.
-* Installs ``sys.excepthook`` as a secondary crash-handler for exceptions raised
-  outside the Qt event loop (e.g., during module-level imports).
-* Delegates the startup sequence to :func:`_run_startup` — a placeholder until
-  the full sequence is implemented in M9.
+1. Startup Heal Phase 1 (pre-auth) — repairs directories, config, checks accounts.json.
+2. Startup Checklist (§9) — displays ✅/⚠️/❌ per step; collects username inline.
+3. Startup Heal Phase 2 (post-auth) — per-user config init.
+4. Greeting Screen (§9) — Welcome or Welcome Back variant.
+5. Heal Recovery Summary (§8.4) — modal prompt if any actions were taken.
+6. Main Window opens.
 
 The Tkinter-era class ``ProjectBudgetinator`` and all ``tkinter`` imports have
 been removed in M8 (Tkinter → PyQt6 Full Migration).
@@ -21,43 +21,30 @@ Example::
     python src/main.py
 
 Note:
-    Requires PyQt6.  GUI modules (main window, menus, dialogs) are initialised
-    inside ``_run_startup``; their full implementation is in M9 / M10.
+    Requires PyQt6.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 import os
+from pathlib import Path
+from typing import Optional
 
 # Ensure ``src/`` is on sys.path when run directly (python src/main.py).
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
 from core.error import App, crash_dialog
+from core.heal import HealLog
+from exceptions import SecurityError
 from logger import setup_logging, get_structured_logger
 from version import full_version_string
 
 _log = get_structured_logger("ProjectBudgetinator.main")
 
-# Application config defaults (retained for M9 startup-sequence consumers).
-DEFAULT_USER_CONFIG: dict[str, object] = {
-    "theme": "light",
-    "welcome_screen": True,
-    "startup_diagnostic": "verbose",
-}
-
-DEFAULT_BACKUP_CONFIG: dict[str, object] = {
-    "frequency": "daily",
-    "keep_versions": 5,
-}
-
-DEFAULT_DIAGNOSTIC_CONFIG: dict[str, object] = {
-    "debug_mode": False,
-    "log_level": "INFO",
-}
-
-# File type constants retained for M10 (file-open dialogs).
+# File type constants for M10 (file-open dialogs).
 EXCEL_FILETYPES = [("Excel files", "*.xlsx;*.xls"), ("All files", "*.*")]
 EXCEL_DEFAULT_EXT = ".xlsx"
 
@@ -70,8 +57,7 @@ def _install_excepthook(app: App) -> None:
     imports) so they also produce a crash dialog instead of a raw traceback.
 
     Args:
-        app: The running ``App`` instance (retained for future use — e.g., to
-             call ``app.exit()`` after showing the dialog).
+        app: The running ``App`` instance.
 
     Example::
 
@@ -87,13 +73,36 @@ def _install_excepthook(app: App) -> None:
     sys.excepthook = _hook
 
 
-def _run_startup(app: App) -> int:
-    """Execute the application startup sequence (placeholder for M9).
+def _load_user_config() -> dict:
+    """Load the global user config from /app/config/user.config.json.
 
-    In M9 this function will run the Phase-1 and Phase-2 heal sequences, show
-    the startup-checklist widget, collect the username, and open the main
-    window.  For M8 it just opens a minimal :class:`MainWindow` so the
-    application skeleton is runnable.
+    Returns an empty dict if the file is absent or unreadable.
+
+    Returns:
+        Parsed user configuration dict.
+
+    Example::
+
+        cfg = _load_user_config()
+    """
+    config_path = Path("/app/config/user.config.json")
+    try:
+        return json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        _log.warning("Could not load user.config.json: %s", exc)
+        return {}
+
+
+def _run_startup(app: App) -> int:
+    """Execute the §8.4 / §9 canonical application startup sequence.
+
+    Steps:
+    1. Setup logging and run Phase 1 heal (pre-auth).
+    2. Show startup checklist; collect username.
+    3. Run Phase 2 heal (post-auth).
+    4. Show greeting screen (Welcome / Welcome Back).
+    5. Show heal recovery summary if any actions were taken.
+    6. Open main window and enter Qt event loop.
 
     Args:
         app: The running ``App`` instance.
@@ -105,17 +114,109 @@ def _run_startup(app: App) -> int:
 
         sys.exit(_run_startup(app))
     """
+    setup_logging()
+    _log.info("ProjectBudgetinator starting", extra={"version": full_version_string()})
+
+    # ------------------------------------------------------------------
+    # Step 1: Phase 1 heal (pre-auth)
+    # ------------------------------------------------------------------
+    from core.startup_heal import run_phase1_heal, run_phase2_heal  # noqa: PLC0415
+
+    phase1_log = HealLog()
     try:
-        from gui.main_window import MainWindow
+        run_phase1_heal(phase1_log)
+    except SecurityError as exc:
+        crash_dialog("ERR-1000", str(exc))
+        return 1
+    except Exception as exc:  # noqa: BLE001
+        _log.exception("Phase 1 heal raised unexpected exception")
+        crash_dialog("ERR-0002", f"Startup heal failed: {exc}")
+        return 1
+
+    # ------------------------------------------------------------------
+    # Step 2: Startup checklist + username collection (§9)
+    # ------------------------------------------------------------------
+    try:
+        from gui.startup_checklist import StartupChecklistDialog  # noqa: PLC0415
+    except ImportError as exc:
+        crash_dialog("ERR-0003", f"Failed to import StartupChecklistDialog: {exc}")
+        return 1
+
+    user_config = _load_user_config()
+    verbose = user_config.get("startup_verbose", user_config.get("startup_diagnostic", "verbose")) != "silent"
+    if isinstance(verbose, str):
+        verbose = verbose.lower() != "silent"
+
+    checklist = StartupChecklistDialog(verbose=bool(verbose))
+    result = checklist.exec()
+
+    if result != checklist.DialogCode.Accepted or not checklist.username:
+        _log.info("Startup checklist cancelled; exiting.")
+        return 0
+
+    username: str = checklist.username
+    _log.info("Username collected: %r", username)
+
+    # ------------------------------------------------------------------
+    # Step 3: Phase 2 heal (post-auth)
+    # ------------------------------------------------------------------
+    phase2_log = HealLog()
+    try:
+        run_phase2_heal(username, phase2_log)
+    except Exception as exc:  # noqa: BLE001
+        _log.exception("Phase 2 heal raised unexpected exception")
+        # Non-fatal — log and continue.
+
+    # Combine heal events for the recovery summary.
+    any_heal_actions = getattr(phase1_log, "had_events", False) or getattr(phase2_log, "had_events", False)
+
+    # ------------------------------------------------------------------
+    # Step 4: Greeting screen (§9)
+    # ------------------------------------------------------------------
+    try:
+        from gui.greeting_screen import GreetingScreenDialog  # noqa: PLC0415
+    except ImportError as exc:
+        _log.warning("Could not import GreetingScreenDialog: %s", exc)
+        GreetingScreenDialog = None  # type: ignore[assignment,misc]
+
+    if GreetingScreenDialog is not None:
+        onboarding_complete = bool(user_config.get("onboarding_complete", False))
+        show_welcome_back = bool(user_config.get("show_welcome_back", True))
+
+        # Suppress Welcome Back screen if the user has disabled it.
+        show_greeting = not onboarding_complete or show_welcome_back
+        if show_greeting:
+            greeting = GreetingScreenDialog(
+                username=username,
+                onboarding_complete=onboarding_complete,
+                show_welcome_back=show_welcome_back,
+            )
+            greeting.exec()
+
+    # ------------------------------------------------------------------
+    # Step 5: Heal recovery summary (§8.4) — shown if any actions taken
+    # ------------------------------------------------------------------
+    if any_heal_actions:
+        from PyQt6.QtWidgets import QMessageBox  # noqa: PLC0415
+
+        result_box = QMessageBox()
+        result_box.setWindowTitle("Startup Recovery")
+        result_box.setIcon(QMessageBox.Icon.Information)
+        result_box.setText(
+            "We restored one or more configuration items to defaults due to errors.\n"
+            "Would you like to view the details?"
+        )
+        result_box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        result_box.exec()
+
+    # ------------------------------------------------------------------
+    # Step 6: Main window
+    # ------------------------------------------------------------------
+    try:
+        from gui.main_window import MainWindow  # noqa: PLC0415
     except ImportError as exc:
         crash_dialog("ERR-0001", f"Failed to import MainWindow: {exc}")
         return 1
-
-    setup_logging()
-    _log.info(
-        "ProjectBudgetinator starting",
-        extra={"version": full_version_string()},
-    )
 
     window = MainWindow()
     window.show()

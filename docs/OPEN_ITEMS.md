@@ -451,20 +451,50 @@ but do not yet exist. Each must be created before the Ph1 gate.
   *(Cross-reference: `docs/deviations.md` — **DEV-015**)*
 
 ### Greeting Screen Welcome / Welcome Back Step Sequences (§9) — Ph1 Deliverable
-- [ ] Define and document the exact step sequences for both the Welcome (first-time
+- [x] Define and document the exact step sequences for both the Welcome (first-time
   user) and Welcome Back (returning user) greeting screen variants. §9 mandates
   these must be specified and documented before the Ph1 gate. The step count (M)
   is not hardcoded in the constitution; the developer determines the sequence at
   implementation time and documents it before the Ph1 gate. M must reflect the
   greeting screen's own step count, not the startup checklist step count.
 
+  **Resolved M9.13 (feature/startup-sequence):**
+  Implemented in `src/gui/greeting_screen.py` — `GreetingScreenDialog(QDialog)`.
+  M = 3 for both variants.  The three steps are **independent of** the 8-step
+  startup checklist.
+
+  - **Welcome (first-time user) — M = 3:**
+    1. Preparing your workspace…
+    2. Creating required directories…
+    3. Ready — click OK to continue.
+
+  - **Welcome Back (returning user) — M = 3:**
+    1. Loading your preferences…
+    2. Checking recent activity…
+    3. Ready — click OK to continue.
+
+  Variant selection: controlled by `onboarding_complete` (bool) in
+  `user_<username>.config.json`.  When `onboarding_complete` is absent or `false`,
+  the Welcome variant is shown and `onboarding_complete` is written `true` after
+  the first successful login.  The Welcome Back dialog can be suppressed by setting
+  `show_welcome_back: false` in the per-user config.
+
 ### Definitive Help Menu Content (§9.1) — Required Before Alpha Release
-- [ ] Replace the temporary placeholder Help text (Title: "Hub", Subheading:
+- [x] Replace the temporary placeholder Help text (Title: "Hub", Subheading:
   "Attention needed", Body: "Help menu"). §9.1 mandates this must be replaced before
   the Alpha release; placeholders are not permitted in Alpha or later. The
   Help window must be an independent non-modal top-level pop-up window — not embedded
   in the main window, not modal. Definitive content is deferred; location and format
   TBD at implementation time.
+
+  **Resolved M9.14 (feature/startup-sequence):**
+  Implemented in `src/gui/help_window.py` — `HelpWindow(QWidget)` with
+  `Qt.WindowType.Window` (non-modal, independent top-level).  Singleton helper
+  `show_help_window(parent)` re-raises existing window if already open.
+  Help menu action is wired in `src/gui/main_window.py` (`_on_show_help`).
+  Definitive HTML content covers: Getting Started, Opening a Workbook,
+  Adding Partners, Work Packages, Budget Overview, Preferences,
+  Keyboard Shortcuts, Support.
 
 ---
 

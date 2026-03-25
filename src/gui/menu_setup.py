@@ -73,11 +73,14 @@ def setup_menu(app: Any) -> None:
 
         # Help menu
         help_menu: QMenu = menubar.addMenu("&Help")
-        act = QAction("&About…", window)
+        act = QAction("&Help", window)
+        act.triggered.connect(lambda: __import__("gui.help_window", fromlist=["show_help_window"]).show_help_window(window))
+        help_menu.addAction(act)
+        act_about = QAction("&About…", window)
         cb = getattr(app, "show_about", None)
         if cb:
-            act.triggered.connect(cb)
-        help_menu.addAction(act)
+            act_about.triggered.connect(cb)
+        help_menu.addAction(act_about)
 
         logger.debug("setup_menu complete")
 
