@@ -460,12 +460,12 @@ test functions"
 > criterion. Ph2 removes this exemption: all test modules and test functions must have
 > Google-style docstrings before the Ph2 gate.
 
-- [ ] **M-Ph2-7.1** — Audit all test files under `tests/` (or equivalent):
+- [x] **M-Ph2-7.1** — Audit all test files under `tests/` (or equivalent):
   - List every test module missing a module-level docstring.
   - List every `test_*` function missing a one-line docstring.
   - Log the counts; commit this audit note to the branch PR description.
 
-- [ ] **M-Ph2-7.2** — Add Google-style module docstrings to all test modules:
+- [x] **M-Ph2-7.2** — Add Google-style module docstrings to all test modules:
   ```python
   """Tests for <module under test>.
 
@@ -473,13 +473,13 @@ test functions"
   """
   ```
 
-- [ ] **M-Ph2-7.3** — Add one-line Google-style docstrings to all `test_*` functions:
+- [x] **M-Ph2-7.3** — Add one-line Google-style docstrings to all `test_*` functions:
   ```python
   def test_mask_engine_rejects_out_of_range():
       """Verify MaskEngine raises hard block when value exceeds range_check rule."""
   ```
 
-- [ ] **M-Ph2-7.4** — Run full coverage sweep:
+- [x] **M-Ph2-7.4** — Run full coverage sweep:
   ```
   python -m pytest --cov=src --cov-branch --cov-report=term-missing
   ```
@@ -487,17 +487,17 @@ test functions"
   or document a justified exemption in `pytest.ini` (with an inline comment: never
   silent omissions).
 
-- [ ] **M-Ph2-7.5** — Run the full static analysis suite and confirm no new violations:
+- [x] **M-Ph2-7.5** — Run the full static analysis suite and confirm no new violations:
   ```
   python run_static_analysis.py
   ```
 
 **Acceptance check**:
-- [ ] Every test module has a module-level Google-style docstring
-- [ ] Every `test_*` function has a one-line Google-style docstring
-- [ ] `python -m pytest --cov=src --cov-branch` reports ≥ 80% branch coverage (entire
+- [x] Every test module has a module-level Google-style docstring
+- [x] Every `test_*` function has a one-line Google-style docstring
+- [x] `python -m pytest --cov=src --cov-branch` reports ≥ 80% branch coverage (entire
   codebase)
-- [ ] Static analysis suite passes without new violations
+- [x] Static analysis suite passes without new violations
 
 ---
 
