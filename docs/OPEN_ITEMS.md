@@ -3,14 +3,14 @@
 Decisions deferred during the Constitution ratification review (2026-03-12 through 2026-03-13).
 Each item must be resolved and the Constitution updated before the relevant Phase gate.
 
-> **Current phase: Ph1 (active as of 2026-03-24).**
-> Ph0 gate passed; `v0.1.0-alpha.1` tagged on `master`. All Ph0 tasks are complete.
-> Items not resolved during Ph0 have been deferred and remain open in this document.
-> Ph1 work begins on the `develop` branch.
+> **Current phase: Ph2 (active as of 2026-03-25).**
+> Ph1 gate passed; `v0.1.0-alpha.2` tagged on `master`. All Ph1 tasks are complete or deferred.
+> Items not resolved during Ph1 have been deferred and remain open in this document.
+> Ph2 work begins on the `develop` branch.
 
 ---
 
-## 🔴 HIGH PRIORITY — Resolve Before Ph1 Gate
+## ✅ HIGH PRIORITY — Ph1 Gate Items (RESOLVED 2026-03-25)
 
 ### Python EOL Migration (Q4.1 / Q7.1) — HIGH PRIORITY
 - [x] **[DONE M1 — 2026-03-24]** Migrated from Python 3.8 to Python 3.12.
@@ -615,11 +615,50 @@ The following items are referenced in `docs/CONSTITUTION.md` as tracked in
   the finalised UI location when implemented.
 
 ### MySQL Driver Selection (§4) — Ph2 Decision
-- [ ] The Python MySQL driver for MySQL 8.4.3 (introduced in Ph2) has not been selected.
-  §4 specifies that driver selection is determined during Ph2 development and documented
-  in the Ph2 feature branch. When the driver is selected: update the §4 Technology Stack
-  table first (constitutional update is a prerequisite), then add the driver to
-  `requirements.txt` as a runtime dependency.
+- [x] **[DECIDED 2026-03-26 — M-Ph2-0]** Selected driver: **`PyMySQL`** (MIT licence).
+  Rationale documented in `docs/mysql_transition_strategy.md §2`. `mysqlclient`
+  eliminated (C extension; incompatible with `python:3.12-slim` clean build).
+  `mysql-connector-python` eliminated (GPL licence risk relative to MIT alternative;
+  historical API brittleness). `PyMySQL` 1.1.x: pure Python, MIT, Python 3.12 wheel
+  confirmed, MySQL 8.4.x compatible.
+  **Constitutional update sequence**: §4 table must be updated before `PyMySQL` is
+  added to `requirements.txt` (M-Ph2-4.1 prerequisite — not yet done).
+
+### MySQL — Ph2 Open Items (raised by M-Ph2-0, `docs/mysql_transition_strategy.md §6`)
+
+#### OI-Ph2-MySQL-01 — `caching_sha2_password` Plugin Compatibility with PyMySQL
+- [ ] MySQL 8.4.3 defaults to `caching_sha2_password` for new accounts. PyMySQL 1.1.x
+  supports this plugin but may require SSL or an explicit `auth_plugin` parameter.
+  Verify the exact configuration during M-Ph2-4.1 connection testing. If SSL is
+  required in the dev environment, document the setting in `docker-compose.yml` and
+  `.env.example`. **Phase**: Ph2 / M-Ph2-4.1. **Blocker**: Yes — must resolve before
+  `src/db/connection.py` can connect to the `db` service.
+
+#### OI-Ph2-MySQL-02 — PyMySQL Exact Version Pin
+- [ ] Confirm the latest stable `PyMySQL` release with MySQL 8.4.3 compatibility and
+  pin the exact version (e.g., `PyMySQL==1.1.1`) in `requirements.txt` during M-Ph2-4.1.
+  **Phase**: Ph2 / M-Ph2-4.1. **Blocker**: Yes — blocks `requirements.txt` update.
+
+#### OI-Ph2-MySQL-03 — Development Seed SQL Script Assessment
+- [ ] Assess whether a seed SQL script (bind-mounted to `/docker-entrypoint-initdb.d/`
+  in `docker-compose.dev.yml`) is needed to pre-populate `workbooks` records for
+  development and integration testing. Decide during M-Ph2-4.4. **Phase**: Ph2 /
+  M-Ph2-4.4. **Blocker**: No — optional development aid.
+
+#### OI-Ph2-Cred-01 — `.gitignore` Missing Bare `.env` Entry
+- [ ] The current `.gitignore` contains `.env/` (directory) and `.env.local` but NOT
+  a bare `.env` file entry. The credentials file for development is `.env` (not a
+  directory). This gap must be closed in M-Ph2-4.4 **before** any `.env` file is
+  created on the developer machine. Failure to close this gap is a security gate
+  blocker. **Phase**: Ph2 / M-Ph2-4.4. **Blocker**: Yes — security; blocks `.env`
+  file creation on feature branch.
+
+#### OI-Ph2-Cred-02 — Docker Secrets Production Configuration
+- [ ] The exact Docker secrets configuration for production credential injection has
+  not been designed. `src/db/connection.py` must have a production path that reads
+  credentials from Docker secret files (not environment variables). Design and
+  implement during M-Ph2-4.4. **Phase**: Ph2 / M-Ph2-4.4. **Blocker**: No —
+  acceptable to resolve at Ph2 gate review; dev environment uses `.env`.
 
 ### Performance Benchmarks (§12) — Mandatory Ph2 Gate Criterion
 - [ ] Startup time, file-open latency, and maximum tested file size benchmarks have not
@@ -641,12 +680,40 @@ The following items are referenced in `docs/CONSTITUTION.md` as tracked in
   dark themes are NOT deferred — they are active from alpha onward through all release
   phases. Only the additional custom colour/font layer is deferred here.
 
-### Ph2 Sub-Phase Breakdown (§12) — To Be Added After Ph1 Gate
-- [ ] The Ph2 sub-phase breakdown (individual sub-phases, deliverables, and commit
-  checkpoints) is not yet defined. §12 mandates this list be added to
-  `docs/OPEN_ITEMS.md` **after the Ph1 gate tag is applied and before the first Ph2
-  commit is made**. This entry is a placeholder acknowledging the requirement; the
-  sub-phase detail must be populated at the Ph1→Ph2 transition.
+### Ph2 Sub-Phase Breakdown (§12) — ✅ DEFINED 2026-03-25
+
+- [x] **[DEFINED 2026-03-25]** Ph2 sub-phase breakdown committed to `docs/OPEN_ITEMS.md`
+  per §12 mandate (after Ph1 gate tag, before first Ph2 feature commit). Detailed task
+  list: `docs/TASKS_PH2.md`. Target version: `v0.1.0-beta.1`.
+
+**Critical path**: `M-Ph2-0` → `{M-Ph2-1, M-Ph2-2, M-Ph2-4, M-Ph2-5, M-Ph2-7}` →
+`M-Ph2-3` *(after M-Ph2-2)* + `M-Ph2-6` *(after M-Ph2-4)* → `M-Ph2-8`
+
+| Sub-phase | Feature branch | Primary deliverable | Gate blocker? | Status |
+|-----------|----------------|---------------------|---------------|--------|
+| **M-Ph2-0** | `feature/ph2-foundation` | `docs/mysql_transition_strategy.md` — JSON→MySQL coexistence strategy. **Must be the first commit of Ph2; no sub-phase work begins before this exists.** | Yes | 🔴 OPEN |
+| **M-Ph2-1** | `feature/schema-strict-enforcement` | Schema-strict file rejection (hard block, no fallback/best-effort opens); mismatch report export to JSON (§2.2b) | Yes | 🔴 OPEN |
+| **M-Ph2-2** | `feature/mask-engine-activation` | Ph1 passthrough stub activated into full mask rule enforcement; all mask rules covered by tests | Yes | 🔴 OPEN |
+| **M-Ph2-3** | `feature/plausibility-rules` | Lightweight single-cell/single-row plausibility checks (§8.2); hard-block and soft-warning tiers active. *Depends on M-Ph2-2.* | Yes | 🔴 OPEN |
+| **M-Ph2-4** | `feature/mysql-introduction` | MySQL 8.4.3 Docker service; Python driver selected (§4 Constitution update required first); `src/db/` fully implemented; every file open/save/close recorded; schema migrations committed | Yes | 🔴 OPEN |
+| **M-Ph2-5** | `feature/auth-completion` | Full Argon2id implementation; admin vs dev permissions model defined (§10); `registered_email` in-app admin flow resolved (FN-6) | Yes | 🔴 OPEN |
+| **M-Ph2-6** | `feature/stale-lock-detection` | Heartbeat mechanism for instance liveness (FN-5); stale-lock detection and healing active (DEV-004 resolved); startup step 5 un-skipped. *Depends on M-Ph2-4.* | Yes | 🔴 OPEN |
+| **M-Ph2-7** | `feature/test-docstrings-coverage` | Google-style docstrings on all test modules and test functions (§6.4); coverage ≥ 80% sweep. *Can run in parallel with any sub-phase.* | Yes | 🔴 OPEN |
+| **M-Ph2-8** | `feature/ph2-gate` | Performance benchmarks defined and committed; Dockerfile build checksum (Q7.4); Trivy CVE scan configured; `bumpver update` to `v0.1.0-beta.1`; Ph2 gate verification | Yes | 🔴 OPEN |
+
+**Ph2 gate criteria** (§12 — all must be met before `v0.1.0-beta.1` is tagged on `master`):
+- [ ] `docs/mysql_transition_strategy.md` committed as first Ph2 commit (M-Ph2-0)
+- [ ] All mask rules exercised by tests (M-Ph2-2)
+- [ ] Schema-strict rejection active; mismatch report export tested (M-Ph2-1)
+- [ ] Plausibility rules active; hard-block and soft-warning tiers tested (M-Ph2-3)
+- [ ] MySQL schema migrated and tested; every file open/save/close recorded (M-Ph2-4)
+- [ ] Full Argon2id auth active; admin/dev permissions model defined (M-Ph2-5)
+- [ ] Full stale-lock detection and healing active; startup step 5 un-skipped (M-Ph2-6)
+- [ ] Google-style docstrings on test modules and test functions (M-Ph2-7)
+- [ ] Coverage ≥ 80% (entire codebase) (M-Ph2-7)
+- [ ] Performance benchmarks (startup time, file-open latency, max tested file size) defined and committed here (M-Ph2-8 — **mandatory**; Ph3 cannot proceed without)
+- [ ] Dockerfile build checksum implemented (M-Ph2-8 / Q7.4)
+- [ ] Trivy CVE scan configured; 0 CRITICAL/HIGH CVEs (M-Ph2-8 / FN-7)
 
 ---
 
