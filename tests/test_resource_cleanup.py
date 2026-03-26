@@ -109,6 +109,7 @@ class TestResourceCleanupManager(unittest.TestCase):
         callback_called = []
         
         def test_callback():
+            """Stub cleanup callback that appends True to callback_called."""
             callback_called.append(True)
         
         self.cleanup_manager.add_cleanup_callback(test_callback)
@@ -146,6 +147,7 @@ class TestResourceCleanupManager(unittest.TestCase):
         callback_called = []
         
         def test_callback():
+            """Stub cleanup callback that appends True to callback_called."""
             callback_called.append(True)
         
         self.cleanup_manager.add_cleanup_callback(test_callback)
@@ -246,6 +248,7 @@ class TestMemoryMonitor(unittest.TestCase):
         
         @memory_monitor.monitor_operation("test_operation")
         def test_function():
+            """Stub function decorated with monitor_operation for testing overhead."""
             return "test_result"
         
         result = test_function()

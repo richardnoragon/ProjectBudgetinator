@@ -260,6 +260,7 @@ class TestCacheDecorator:
         
         @cached_with_invalidation(temp_cache, ttl=1)
         def test_function(x, y=10):
+            """Stub function decorated with cached_with_invalidation for testing."""
             nonlocal call_count
             call_count += 1
             return x + y
@@ -285,6 +286,7 @@ class TestCacheDecorator:
         
         @cached_with_invalidation(temp_cache, ttl=1)
         def test_function(x):
+            """Stub function for TTL expiration test; increments call_count on each invocation."""
             nonlocal call_count
             call_count += 1
             return x * 2

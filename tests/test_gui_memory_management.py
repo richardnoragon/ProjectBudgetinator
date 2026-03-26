@@ -102,6 +102,7 @@ class TestWindowLifecycleManager(unittest.TestCase):
         callback_called = []
         
         def test_callback():
+            """Stub cleanup callback that appends True to callback_called."""
             callback_called.append(True)
         
         window = tk.Toplevel(self.root)
@@ -368,6 +369,7 @@ class TestWeakCallbackManager(unittest.TestCase):
         callback_called = []
         
         def test_callback():
+            """Stub weak-reference callback that appends True to callback_called."""
             callback_called.append(True)
         
         self.callback_manager.register_callback("test", test_callback)
