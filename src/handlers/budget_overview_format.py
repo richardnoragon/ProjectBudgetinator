@@ -1,3 +1,4 @@
+from PyQt6.QtWidgets import QMessageBox
 """
 Budget Overview conditional formatting module for ProjectBudgetinator.
 
@@ -5,24 +6,26 @@ This module applies conditional formatting to Budget Overview worksheets based o
 row completion status: complete rows (green), partial rows (blue/gray), and empty rows (red).
 """
 
-import tkinter as tk
-from tkinter import messagebox
 from typing import Dict, Any, List, Optional, Tuple, NamedTuple
 import traceback
 import logging
 from dataclasses import dataclass
 from enum import Enum
 
-# Import custom exceptions
+# Import canonical exceptions (§6.5 hierarchy)
 from ..exceptions import (
-    BudgetError,
-    BudgetFormatError,
-    BudgetDataError,
-    WorksheetAccessError,
-    CellAccessError,
-    StyleApplicationError,
-    handle_budget_exception
+    ProjectBudgetinatorError,
+    WorkbookError,
+    ValidationError,
+    handle_budget_exception,
 )
+# Backward-compat aliases kept until M7 call-site cleanup
+BudgetError = ProjectBudgetinatorError
+BudgetFormatError = WorkbookError
+BudgetDataError = ValidationError
+WorksheetAccessError = WorkbookError
+CellAccessError = WorkbookError
+StyleApplicationError = WorkbookError
 
 try:
     from openpyxl import Workbook
@@ -206,9 +209,7 @@ class BudgetOverviewFormatter:
             self.debug_window = tk.Toplevel(self.parent)
         else:
             # Import shared root utility
-            from ..utils.window_positioning import ScreenInfo
             if not ScreenInfo._shared_root:
-                ScreenInfo._shared_root = tk.Tk()
                 ScreenInfo._shared_root.withdraw()  # Hide the main root
             self.debug_window = tk.Toplevel(ScreenInfo._shared_root)
         self.debug_window.title(title)
@@ -461,14 +462,14 @@ class BudgetOverviewFormatter:
         
         try:
             if not OPENPYXL_AVAILABLE:
-                messagebox.showerror("Error", "openpyxl library is not available. Please install it with: pip install openpyxl")
+                QMessageBox.critical(None, "Error", "openpyxl library is not available. Please install it with: pip install openpyxl")
                 return False
             
             # Validate Budget Overview worksheet exists
             if self.budget_overview_sheet_name not in workbook.sheetnames:
                 error_msg = f"'{self.budget_overview_sheet_name}' worksheet not found in workbook.\n\nAvailable worksheets:\n" + "\n".join(workbook.sheetnames)
                 self.show_debug_window("Validation Error", error_msg)
-                messagebox.showerror("Error", f"'{self.budget_overview_sheet_name}' worksheet not found.")
+                QMessageBox.critical(None, "Error", f"'{self.budget_overview_sheet_name}' worksheet not found.")
                 return False
             
             # Get Budget Overview worksheet
@@ -478,7 +479,7 @@ class BudgetOverviewFormatter:
             analysis_results = self.analyze_all_rows(worksheet)
             
             if not analysis_results:
-                messagebox.showwarning("Warning", "No partner rows found in Budget Overview for formatting.")
+                QMessageBox.warning(None, "Warning", "No partner rows found in Budget Overview for formatting.")
                 return False
             
             # Generate and show debug report
@@ -500,41 +501,41 @@ class BudgetOverviewFormatter:
                     f"❌ Empty Rows: {empty_count} (Red)\n\n"
                     f"Formatting reflects current row completion status."
                 )
-                messagebox.showinfo("Success", success_msg)
+                QMessageBox.information(None, "Success", success_msg)
                 return True
             else:
-                messagebox.showerror("Error", "No cells were formatted successfully.")
+                QMessageBox.critical(None, "Error", "No cells were formatted successfully.")
                 return False
                 
         except BudgetError as e:
             logger.error(f"Budget error during formatting: {e}")
             error_msg = f"Budget formatting error:\n{str(e)}\n\nContext: {e.context}"
             self.show_debug_window("Budget Error", error_msg)
-            messagebox.showerror("Budget Error", f"Formatting failed: {str(e)}")
+            QMessageBox.critical(None, "Budget Error", f"Formatting failed: {str(e)}")
             return False
         except AttributeError as e:
             logger.error(f"Missing attribute during formatting: {e}")
             error_msg = f"Missing required attribute:\n{str(e)}\n\nThis may indicate a corrupted workbook or missing openpyxl features."
             self.show_debug_window("Attribute Error", error_msg)
-            messagebox.showerror("Error", "Missing required workbook features. Please check your Excel file.")
+            QMessageBox.critical(None, "Error", "Missing required workbook features. Please check your Excel file.")
             return False
         except KeyError as e:
             logger.error(f"Missing worksheet or data during formatting: {e}")
             error_msg = f"Missing required worksheet or data:\n{str(e)}\n\nPlease ensure the workbook contains the expected worksheets."
             self.show_debug_window("Data Error", error_msg)
-            messagebox.showerror("Error", "Required worksheet or data not found.")
+            QMessageBox.critical(None, "Error", "Required worksheet or data not found.")
             return False
         except ValueError as e:
             logger.error(f"Invalid data during formatting: {e}")
             error_msg = f"Invalid data encountered:\n{str(e)}\n\nPlease check your data for invalid values."
             self.show_debug_window("Value Error", error_msg)
-            messagebox.showerror("Error", "Invalid data found. Please check your worksheet data.")
+            QMessageBox.critical(None, "Error", "Invalid data found. Please check your worksheet data.")
             return False
         except Exception as e:
             logger.exception("Unexpected error during Budget Overview formatting")
             error_msg = f"Critical error during Budget Overview formatting:\n{str(e)}\n\nTraceback:\n{traceback.format_exc()}"
             self.show_debug_window("Critical Error", error_msg)
-            messagebox.showerror("Error", f"Formatting failed: {str(e)}")
+            QMessageBox.critical(None, "Error", f"Formatting failed: {str(e)}")
             return False
 
 
@@ -542,7 +543,7 @@ def apply_budget_overview_formatting(parent_window, workbook) -> bool:
     """Apply Budget Overview conditional formatting with progress tracking."""
     try:
         if not OPENPYXL_AVAILABLE:
-            messagebox.showerror("Error", "openpyxl library is not available. Please install it with: pip install openpyxl")
+            QMessageBox.critical(None, "Error", "openpyxl library is not available. Please install it with: pip install openpyxl")
             return False
         
         formatter = BudgetOverviewFormatter(parent_window)
@@ -557,9 +558,7 @@ def apply_budget_overview_formatting(parent_window, workbook) -> bool:
             debug_window = tk.Toplevel(parent_window)
         else:
             # Import shared root utility
-            from ..utils.window_positioning import ScreenInfo
             if not ScreenInfo._shared_root:
-                ScreenInfo._shared_root = tk.Tk()
                 ScreenInfo._shared_root.withdraw()  # Hide the main root
             debug_window = tk.Toplevel(ScreenInfo._shared_root)
         debug_window.title("Budget Overview Formatter Error")
@@ -573,5 +572,5 @@ def apply_budget_overview_formatting(parent_window, workbook) -> bool:
         close_btn = tk.Button(debug_window, text="Close", command=debug_window.destroy)
         close_btn.pack(pady=5)
         
-        messagebox.showerror("Error", f"Formatter creation failed: {str(e)}")
+        QMessageBox.critical(None, "Error", f"Formatter creation failed: {str(e)}")
         return False

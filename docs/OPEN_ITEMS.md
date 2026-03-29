@@ -3,32 +3,31 @@
 Decisions deferred during the Constitution ratification review (2026-03-12 through 2026-03-13).
 Each item must be resolved and the Constitution updated before the relevant Phase gate.
 
-> **Current phase: Ph1 (active as of 2026-03-24).**
-> Ph0 gate passed; `v0.1.0-alpha.1` tagged on `master`. All Ph0 tasks are complete.
-> Items not resolved during Ph0 have been deferred and remain open in this document.
-> Ph1 work begins on the `develop` branch.
+> **Current phase: Ph2 (active as of 2026-03-25).**
+> Ph1 gate passed; `v0.1.0-alpha.2` tagged on `master`. All Ph1 tasks are complete or deferred.
+> Items not resolved during Ph1 have been deferred and remain open in this document.
+> Ph2 work begins on the `develop` branch.
 
 ---
 
-## 🔴 HIGH PRIORITY — Resolve Before Ph1 Gate
+## ✅ HIGH PRIORITY — Ph1 Gate Items (RESOLVED 2026-03-25)
 
 ### Python EOL Migration (Q4.1 / Q7.1) — HIGH PRIORITY
-- [ ] Python 3.8 and `python:3.8-slim` are EOL (October 2024). No CVE patches from
-  python.org after that date. Migrate to a supported Python version (3.11 or 3.12
-  recommended) **before the first out-of-house usage**. This also applies to the
-  Docker base image.
-  - Update `pyproject.toml` requires-python.
-  - Update `mypy.ini` python_version.
-  - Update `Dockerfile` base image.
-  - Re-run full static analysis suite after migration.
+- [x] **[DONE M1 — 2026-03-24]** Migrated from Python 3.8 to Python 3.12.
+  - `pyproject.toml` `requires-python` updated to `">=3.12"`.
+  - `mypy.ini` `python_version` updated to `3.12`.
+  - `Dockerfile` base image updated to `python:3.12-slim@sha256:3d5ed973e45820f5ba5e46bd065bd88b3a504ff0724d85980dcd05eab361fcf4`.
+  - Full static analysis re-run post-migration (M1.7).
+  - See `docs/python312_compat_review.md` for full audit.
 
 ### Python Dependency Version Policy (Q4.3 / Q4.1) — HIGH PRIORITY
-- [ ] Pin and audit exact versions for all key Python dependencies:
-  pandas, openpyxl, PyQt6, pytest, mypy, pylint, flake8, bandit, black, isort, bumpver.
-  - Decide minimum supported version per package.
-  - Document breaking-change response policy (e.g., for pandas 2.x API changes).
-  - Lock versions in `requirements.txt` via `pip freeze`.
-  - Schedule a dependency version review at each phase gate.
+- [x] **[DONE M1 — 2026-03-24]** All key dependencies pinned to exact versions under Python 3.12.
+  - Breaking-change response policy: update pins at each phase gate; review changelogs
+    for `pandas`, `PyQt6`, and `openpyxl` before upgrading.
+  - Pandas 2.x: `DataFrame.append()` removed; use `pd.concat()`. Pandas 3.x in use.
+  - Versions locked in `requirements.txt` via `pip install` + `pip freeze`.
+  - Dependency version review scheduled at each phase gate.
+  - See `docs/python312_compat_review.md` for full version table.
 
 ---
 
@@ -61,11 +60,11 @@ Each item must be resolved and the Constitution updated before the relevant Phas
 ## Architecture — Deferred Decisions
 
 ### Auth & User Identification (Q5.4) — UPDATED
-- [ ] Auth mechanism **deferred** (stub created). **Admin and dev accounts are created
-  during installation.** Regular users set username at startup via dialog; no editing
-  without an account. Mechanism options for future decision:
-  - **(c)** Username + locally hashed password (Argon2id). ← most likely given above.
-  - Decision drives the full `src/auth/` module implementation.
+- [x] **Decision: username + locally hashed password (Argon2id).** Ph1 stub returns
+  success immediately; full Argon2id implementation is a Ph2 deliverable. Admin and
+  dev accounts created at install; regular users set username at startup via dialog.
+  `perform_mfa_if_enabled(mfa_secret)` implemented in `src/auth/__init__.py` as Ph1
+  passthrough (returns `True` whether `mfa_secret` is null or non-null). Resolved in M6.
 
 ### Template Rules — Who Creates Them? (Q3.2) — NEW DEFERRED
 - [ ] Define who is responsible for authoring the Python rules module that accompanies
@@ -304,9 +303,10 @@ Each item must be resolved and the Constitution updated before the relevant Phas
 ## 5th Round — New Deferred Items (2026-03-13)
 
 ### Cascade Depth Limit Default Value (Q5.5)
-- [ ] The cascade depth limit is enforced (documented in §5.1), but the specific
-  default value is deferred to implementation time. Define and document in §5.1
-  before the Ph1 gate.
+- [x] The cascade depth limit is enforced (documented in §5.1), and the default
+  value is **5**. Confirmed in §5.1; set as `cascade_depth_limit = 5` in
+  `DEFAULTS` dict (`src/config/defaults.py`). Maximum allowed value = 100 per
+  CONSTITUTION. Resolved in M5.
 
 ### VNC Implementation Stack (Q7.1)
 - [ ] The specific VNC implementation inside the container (e.g., TigerVNC, x11vnc,
@@ -451,20 +451,50 @@ but do not yet exist. Each must be created before the Ph1 gate.
   *(Cross-reference: `docs/deviations.md` — **DEV-015**)*
 
 ### Greeting Screen Welcome / Welcome Back Step Sequences (§9) — Ph1 Deliverable
-- [ ] Define and document the exact step sequences for both the Welcome (first-time
+- [x] Define and document the exact step sequences for both the Welcome (first-time
   user) and Welcome Back (returning user) greeting screen variants. §9 mandates
   these must be specified and documented before the Ph1 gate. The step count (M)
   is not hardcoded in the constitution; the developer determines the sequence at
   implementation time and documents it before the Ph1 gate. M must reflect the
   greeting screen's own step count, not the startup checklist step count.
 
+  **Resolved M9.13 (feature/startup-sequence):**
+  Implemented in `src/gui/greeting_screen.py` — `GreetingScreenDialog(QDialog)`.
+  M = 3 for both variants.  The three steps are **independent of** the 8-step
+  startup checklist.
+
+  - **Welcome (first-time user) — M = 3:**
+    1. Preparing your workspace…
+    2. Creating required directories…
+    3. Ready — click OK to continue.
+
+  - **Welcome Back (returning user) — M = 3:**
+    1. Loading your preferences…
+    2. Checking recent activity…
+    3. Ready — click OK to continue.
+
+  Variant selection: controlled by `onboarding_complete` (bool) in
+  `user_<username>.config.json`.  When `onboarding_complete` is absent or `false`,
+  the Welcome variant is shown and `onboarding_complete` is written `true` after
+  the first successful login.  The Welcome Back dialog can be suppressed by setting
+  `show_welcome_back: false` in the per-user config.
+
 ### Definitive Help Menu Content (§9.1) — Required Before Alpha Release
-- [ ] Replace the temporary placeholder Help text (Title: "Hub", Subheading:
+- [x] Replace the temporary placeholder Help text (Title: "Hub", Subheading:
   "Attention needed", Body: "Help menu"). §9.1 mandates this must be replaced before
   the Alpha release; placeholders are not permitted in Alpha or later. The
   Help window must be an independent non-modal top-level pop-up window — not embedded
   in the main window, not modal. Definitive content is deferred; location and format
   TBD at implementation time.
+
+  **Resolved M9.14 (feature/startup-sequence):**
+  Implemented in `src/gui/help_window.py` — `HelpWindow(QWidget)` with
+  `Qt.WindowType.Window` (non-modal, independent top-level).  Singleton helper
+  `show_help_window(parent)` re-raises existing window if already open.
+  Help menu action is wired in `src/gui/main_window.py` (`_on_show_help`).
+  Definitive HTML content covers: Getting Started, Opening a Workbook,
+  Adding Partners, Work Packages, Budget Overview, Preferences,
+  Keyboard Shortcuts, Support.
 
 ---
 
@@ -585,11 +615,50 @@ The following items are referenced in `docs/CONSTITUTION.md` as tracked in
   the finalised UI location when implemented.
 
 ### MySQL Driver Selection (§4) — Ph2 Decision
-- [ ] The Python MySQL driver for MySQL 8.4.3 (introduced in Ph2) has not been selected.
-  §4 specifies that driver selection is determined during Ph2 development and documented
-  in the Ph2 feature branch. When the driver is selected: update the §4 Technology Stack
-  table first (constitutional update is a prerequisite), then add the driver to
-  `requirements.txt` as a runtime dependency.
+- [x] **[DECIDED 2026-03-26 — M-Ph2-0]** Selected driver: **`PyMySQL`** (MIT licence).
+  Rationale documented in `docs/mysql_transition_strategy.md §2`. `mysqlclient`
+  eliminated (C extension; incompatible with `python:3.12-slim` clean build).
+  `mysql-connector-python` eliminated (GPL licence risk relative to MIT alternative;
+  historical API brittleness). `PyMySQL` 1.1.x: pure Python, MIT, Python 3.12 wheel
+  confirmed, MySQL 8.4.x compatible.
+  **Constitutional update sequence**: §4 table must be updated before `PyMySQL` is
+  added to `requirements.txt` (M-Ph2-4.1 prerequisite — not yet done).
+
+### MySQL — Ph2 Open Items (raised by M-Ph2-0, `docs/mysql_transition_strategy.md §6`)
+
+#### OI-Ph2-MySQL-01 — `caching_sha2_password` Plugin Compatibility with PyMySQL
+- [ ] MySQL 8.4.3 defaults to `caching_sha2_password` for new accounts. PyMySQL 1.1.x
+  supports this plugin but may require SSL or an explicit `auth_plugin` parameter.
+  Verify the exact configuration during M-Ph2-4.1 connection testing. If SSL is
+  required in the dev environment, document the setting in `docker-compose.yml` and
+  `.env.example`. **Phase**: Ph2 / M-Ph2-4.1. **Blocker**: Yes — must resolve before
+  `src/db/connection.py` can connect to the `db` service.
+
+#### OI-Ph2-MySQL-02 — PyMySQL Exact Version Pin
+- [ ] Confirm the latest stable `PyMySQL` release with MySQL 8.4.3 compatibility and
+  pin the exact version (e.g., `PyMySQL==1.1.1`) in `requirements.txt` during M-Ph2-4.1.
+  **Phase**: Ph2 / M-Ph2-4.1. **Blocker**: Yes — blocks `requirements.txt` update.
+
+#### OI-Ph2-MySQL-03 — Development Seed SQL Script Assessment
+- [ ] Assess whether a seed SQL script (bind-mounted to `/docker-entrypoint-initdb.d/`
+  in `docker-compose.dev.yml`) is needed to pre-populate `workbooks` records for
+  development and integration testing. Decide during M-Ph2-4.4. **Phase**: Ph2 /
+  M-Ph2-4.4. **Blocker**: No — optional development aid.
+
+#### OI-Ph2-Cred-01 — `.gitignore` Missing Bare `.env` Entry
+- [ ] The current `.gitignore` contains `.env/` (directory) and `.env.local` but NOT
+  a bare `.env` file entry. The credentials file for development is `.env` (not a
+  directory). This gap must be closed in M-Ph2-4.4 **before** any `.env` file is
+  created on the developer machine. Failure to close this gap is a security gate
+  blocker. **Phase**: Ph2 / M-Ph2-4.4. **Blocker**: Yes — security; blocks `.env`
+  file creation on feature branch.
+
+#### OI-Ph2-Cred-02 — Docker Secrets Production Configuration
+- [ ] The exact Docker secrets configuration for production credential injection has
+  not been designed. `src/db/connection.py` must have a production path that reads
+  credentials from Docker secret files (not environment variables). Design and
+  implement during M-Ph2-4.4. **Phase**: Ph2 / M-Ph2-4.4. **Blocker**: No —
+  acceptable to resolve at Ph2 gate review; dev environment uses `.env`.
 
 ### Performance Benchmarks (§12) — Mandatory Ph2 Gate Criterion
 - [ ] Startup time, file-open latency, and maximum tested file size benchmarks have not
@@ -611,12 +680,40 @@ The following items are referenced in `docs/CONSTITUTION.md` as tracked in
   dark themes are NOT deferred — they are active from alpha onward through all release
   phases. Only the additional custom colour/font layer is deferred here.
 
-### Ph2 Sub-Phase Breakdown (§12) — To Be Added After Ph1 Gate
-- [ ] The Ph2 sub-phase breakdown (individual sub-phases, deliverables, and commit
-  checkpoints) is not yet defined. §12 mandates this list be added to
-  `docs/OPEN_ITEMS.md` **after the Ph1 gate tag is applied and before the first Ph2
-  commit is made**. This entry is a placeholder acknowledging the requirement; the
-  sub-phase detail must be populated at the Ph1→Ph2 transition.
+### Ph2 Sub-Phase Breakdown (§12) — ✅ DEFINED 2026-03-25
+
+- [x] **[DEFINED 2026-03-25]** Ph2 sub-phase breakdown committed to `docs/OPEN_ITEMS.md`
+  per §12 mandate (after Ph1 gate tag, before first Ph2 feature commit). Detailed task
+  list: `docs/TASKS_PH2.md`. Target version: `v0.1.0-beta.1`.
+
+**Critical path**: `M-Ph2-0` → `{M-Ph2-1, M-Ph2-2, M-Ph2-4, M-Ph2-5, M-Ph2-7}` →
+`M-Ph2-3` *(after M-Ph2-2)* + `M-Ph2-6` *(after M-Ph2-4)* → `M-Ph2-8`
+
+| Sub-phase | Feature branch | Primary deliverable | Gate blocker? | Status |
+|-----------|----------------|---------------------|---------------|--------|
+| **M-Ph2-0** | `feature/ph2-foundation` | `docs/mysql_transition_strategy.md` — JSON→MySQL coexistence strategy. **Must be the first commit of Ph2; no sub-phase work begins before this exists.** | Yes | 🔴 OPEN |
+| **M-Ph2-1** | `feature/schema-strict-enforcement` | Schema-strict file rejection (hard block, no fallback/best-effort opens); mismatch report export to JSON (§2.2b) | Yes | 🔴 OPEN |
+| **M-Ph2-2** | `feature/mask-engine-activation` | Ph1 passthrough stub activated into full mask rule enforcement; all mask rules covered by tests | Yes | 🔴 OPEN |
+| **M-Ph2-3** | `feature/plausibility-rules` | Lightweight single-cell/single-row plausibility checks (§8.2); hard-block and soft-warning tiers active. *Depends on M-Ph2-2.* | Yes | 🔴 OPEN |
+| **M-Ph2-4** | `feature/mysql-introduction` | MySQL 8.4.3 Docker service; Python driver selected (§4 Constitution update required first); `src/db/` fully implemented; every file open/save/close recorded; schema migrations committed | Yes | 🔴 OPEN |
+| **M-Ph2-5** | `feature/auth-completion` | Full Argon2id implementation; admin vs dev permissions model defined (§10); `registered_email` in-app admin flow resolved (FN-6) | Yes | 🔴 OPEN |
+| **M-Ph2-6** | `feature/stale-lock-detection` | Heartbeat mechanism for instance liveness (FN-5); stale-lock detection and healing active (DEV-004 resolved); startup step 5 un-skipped. *Depends on M-Ph2-4.* | Yes | 🔴 OPEN |
+| **M-Ph2-7** | `feature/test-docstrings-coverage` | Google-style docstrings on all test modules and test functions (§6.4); coverage ≥ 80% sweep. *Can run in parallel with any sub-phase.* | Yes | 🔴 OPEN |
+| **M-Ph2-8** | `feature/ph2-gate` | Performance benchmarks defined and committed; Dockerfile build checksum (Q7.4); Trivy CVE scan configured; `bumpver update` to `v0.1.0-beta.1`; Ph2 gate verification | Yes | 🔴 OPEN |
+
+**Ph2 gate criteria** (§12 — all must be met before `v0.1.0-beta.1` is tagged on `master`):
+- [ ] `docs/mysql_transition_strategy.md` committed as first Ph2 commit (M-Ph2-0)
+- [ ] All mask rules exercised by tests (M-Ph2-2)
+- [ ] Schema-strict rejection active; mismatch report export tested (M-Ph2-1)
+- [ ] Plausibility rules active; hard-block and soft-warning tiers tested (M-Ph2-3)
+- [ ] MySQL schema migrated and tested; every file open/save/close recorded (M-Ph2-4)
+- [ ] Full Argon2id auth active; admin/dev permissions model defined (M-Ph2-5)
+- [ ] Full stale-lock detection and healing active; startup step 5 un-skipped (M-Ph2-6)
+- [ ] Google-style docstrings on test modules and test functions (M-Ph2-7)
+- [ ] Coverage ≥ 80% (entire codebase) (M-Ph2-7)
+- [ ] Performance benchmarks (startup time, file-open latency, max tested file size) defined and committed here (M-Ph2-8 — **mandatory**; Ph3 cannot proceed without)
+- [ ] Dockerfile build checksum implemented (M-Ph2-8 / Q7.4)
+- [ ] Trivy CVE scan configured; 0 CRITICAL/HIGH CVEs (M-Ph2-8 / FN-7)
 
 ---
 

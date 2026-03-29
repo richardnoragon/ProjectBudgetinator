@@ -1,65 +1,91 @@
 """
-GUI menu setup and configuration.
+High-level menu setup for the application object.
+
+Provides setup_menu() which takes the application context and wires
+the full menu bar.  Full implementation in M9.
+
+Example usage::
+
+    from gui.menu_setup import setup_menu
+    setup_menu(app)
 """
-import tkinter as tk
-from tkinter import messagebox
+import logging
+from typing import Any
 
-def setup_menu(app):
+logger = logging.getLogger(__name__)
+
+
+def setup_menu(app: Any) -> None:
+    """Attach the application menu bar to *app.window*.
+
+    Builds File / Preferences / Tools / Help menus.
+    Full PyQt6 implementation is deferred to M9 (startup sequence).
+
+    Args:
+        app: Application context object.  Expected to expose a
+            ``window`` attribute of type ``QMainWindow``.
+
+    Example::
+
+        setup_menu(app)
     """
-    Set up the main menu bar and all menu items for the GUI.
-    """
-    menubar = tk.Menu(app.root)
+    try:
+        window = getattr(app, "window", None)
+        if window is None:
+            logger.warning(
+                "setup_menu: app.window is None — menu not attached"
+            )
+            return
 
-    # File Menu
-    file_menu = tk.Menu(menubar, tearoff=0)
-    menubar.add_cascade(label="File", menu=file_menu)
-    file_menu.add_command(label="Backup", command=app.backup_file)
-    file_menu.add_separator()
-    file_menu.add_command(label="Clone", command=app.clone_file)
-    file_menu.add_separator()
-    file_menu.add_command(label="Compare", command=app.compare_files)
-    file_menu.add_separator()
-    file_menu.add_command(label="Create from scratch", command=app.create_from_scratch)
-    file_menu.add_command(label="Create from template", command=app.create_from_template)
-    file_menu.add_separator()
-    
-    # Modify Submenu
-    modify_menu = tk.Menu(file_menu, tearoff=0)
-    modify_menu.add_command(label="Add Partner", command=app.add_partner)
-    modify_menu.add_command(label="Delete Partner", command=app.delete_partner)
-    modify_menu.add_command(label="Edit Partner", command=app.edit_partner)
-    modify_menu.add_separator()
-    modify_menu.add_command(label="Add Workpackage", command=app.add_workpackage)
-    modify_menu.add_command(label="Delete Workpackage", command=app.delete_workpackage)
-    modify_menu.add_command(label="Edit Workpackage", command=app.edit_workpackage)
-    modify_menu.add_separator()
-    modify_menu.add_command(label="Update Budget Overview", command=app.update_budget_overview)
-    modify_menu.add_command(label="Update PM Overview", command=app.update_pm_overview)
-    file_menu.add_cascade(label="Modify", menu=modify_menu)
-    file_menu.add_separator()
-    file_menu.add_command(label="Restore", command=app.restore_file)
-    file_menu.add_separator()
-    file_menu.add_command(label="Exit", command=app.exit_program)
+        from PyQt6.QtWidgets import QMenuBar, QMenu
+        from PyQt6.QtGui import QAction
 
-    # Preferences Menu
-    pref_menu = tk.Menu(menubar, tearoff=0)
-    menubar.add_cascade(label="Preferences", menu=pref_menu)
-    pref_menu.add_command(label="Settings", command=app.show_preferences)
+        menubar: QMenuBar = window.menuBar()
 
-    # Tools Menu
-    tools_menu = tk.Menu(menubar, tearoff=0)
-    devtools_menu = tk.Menu(tools_menu, tearoff=0)
-    devtools_menu.add_checkbutton(label="Developer Mode", command=app.toggle_developer_mode)
-    devtools_menu.add_command(label="Show Debug Console", command=app.toggle_debug_console)
-    tools_menu.add_cascade(label="Dev Tools", menu=devtools_menu)
-    tools_menu.add_separator()
-    tools_menu.add_command(label="Diagnostics", command=app.show_diagnostics)
-    menubar.add_cascade(label="Tools", menu=tools_menu)
+        # File menu
+        file_menu: QMenu = menubar.addMenu("&File")
+        for label, attr in [
+            ("&Open…", "open_file"),
+            ("&Save",  "save_file"),
+            ("E&xit",  "quit"),
+        ]:
+            act = QAction(label, window)
+            cb = getattr(app, attr, None)
+            if cb:
+                act.triggered.connect(cb)
+            file_menu.addAction(act)
 
-    # Help Menu
-    help_menu = tk.Menu(menubar, tearoff=0)
-    menubar.add_cascade(label="Help", menu=help_menu)
-    help_menu.add_command(label="Help", command=app.show_help)
+        # Preferences menu
+        prefs_menu: QMenu = menubar.addMenu("&Preferences")
+        act = QAction("&Preferences…", window)
+        cb = getattr(app, "open_preferences", None)
+        if cb:
+            act.triggered.connect(cb)
+        prefs_menu.addAction(act)
 
-    app.root.config(menu=menubar)
-    return menubar
+        # Tools menu
+        tools_menu: QMenu = menubar.addMenu("&Tools")
+        act = QAction("&Batch Operations…", window)
+        cb = getattr(app, "open_batch_operations", None)
+        if cb:
+            act.triggered.connect(cb)
+        tools_menu.addAction(act)
+
+        # Help menu
+        help_menu: QMenu = menubar.addMenu("&Help")
+        act = QAction("&Help", window)
+        act.triggered.connect(lambda: __import__("gui.help_window", fromlist=["show_help_window"]).show_help_window(window))
+        help_menu.addAction(act)
+        act_about = QAction("&About…", window)
+        cb = getattr(app, "show_about", None)
+        if cb:
+            act_about.triggered.connect(cb)
+        help_menu.addAction(act_about)
+
+        logger.debug("setup_menu complete")
+
+    except Exception:  # noqa: BLE001
+        logger.warning(
+            "setup_menu: Full implementation deferred to M9",
+            exc_info=True,
+        )

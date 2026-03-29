@@ -1,405 +1,277 @@
 """
-GUI Window lifecycle management system.
+GUI window lifecycle management for PyQt6.
 
-This module provides comprehensive window lifecycle management to prevent
-memory leaks in tkinter GUI applications. It includes automatic cleanup,
-weak reference management, and resource tracking.
+Provides :class:`WindowLifecycleManager`, :class:`BaseDialog`,
+:class:`WeakCallbackManager`, and :func:`force_gui_cleanup`.
 """
-
-import tkinter as tk
-import weakref
 import gc
+import atexit
 import logging
-from typing import Optional, Dict, Any, List, Callable
 import threading
+import weakref
 from abc import ABC
+from typing import Any, Callable, Dict, List, Optional
+
+from PyQt6.QtWidgets import QDialog, QWidget
+from PyQt6.QtCore import Qt
 
 logger = logging.getLogger(__name__)
 
 
 class WindowLifecycleManager:
+    """Centralised manager for QDialog/QWidget lifecycle.
+
+    Ensures proper clean-up, prevents memory leaks, and manages
+    window references with weak references.
+
+    Example::
+
+        wm = WindowLifecycleManager()
+        wm.register_window("prefs", dlg)
     """
-    Centralized manager for GUI window lifecycle.
-    
-    Ensures proper cleanup of dialog windows, prevents memory leaks,
-    and manages window references with weak references.
-    """
-    
-    def __init__(self):
+
+    def __init__(self) -> None:
         self._open_windows: Dict[str, weakref.ReferenceType] = {}
         self._cleanup_callbacks: Dict[str, List[Callable]] = {}
         self._window_metadata: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.Lock()
-        
-    def register_window(self, window_id: str, window: tk.Toplevel,
-                        metadata: Optional[Dict[str, Any]] = None) -> None:
-        """
-        Register a window for lifecycle management.
-        
+
+    def register_window(
+        self,
+        window_id: str,
+        window: QWidget,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Register *window* for lifecycle management.
+
         Args:
-            window_id: Unique identifier for the window
-            window: The tkinter Toplevel window
-            metadata: Optional metadata about the window
+            window_id: Unique identifier for the window.
+            window: The QWidget/QDialog to manage.
+            metadata: Optional metadata dict.
         """
         with self._lock:
-            # Store weak reference to prevent memory leaks
             self._open_windows[window_id] = weakref.ref(
-                window, self._on_window_destroyed)
+                window, self._on_window_destroyed
+            )
             self._window_metadata[window_id] = metadata or {}
             self._cleanup_callbacks[window_id] = []
-            
-            # Bind window close event
-            window.protocol("WM_DELETE_WINDOW",
-                            lambda: self.close_window(window_id))
-            
-            logger.debug(f"Registered window: {window_id}")
-    
-    def add_cleanup_callback(self, window_id: str, callback: Callable) -> None:
-        """
-        Add cleanup callback for when window is destroyed.
-        
+        logger.debug('Registered window: %s', window_id)
+
+    def add_cleanup_callback(
+        self, window_id: str, callback: Callable
+    ) -> None:
+        """Add a cleanup callback for when *window_id* is destroyed.
+
         Args:
-            window_id: Window identifier
-            callback: Function to call on cleanup
+            window_id: Window identifier.
+            callback: Callable to invoke on cleanup.
         """
         with self._lock:
             if window_id in self._cleanup_callbacks:
                 self._cleanup_callbacks[window_id].append(callback)
-    
+
     def close_window(self, window_id: str) -> bool:
-        """
-        Close a specific window and cleanup resources.
-        
+        """Close and clean up a specific window.
+
         Args:
-            window_id: Window identifier to close
-            
+            window_id: Window identifier.
+
         Returns:
-            bool: True if window was closed successfully
+            bool: True if the window was closed.
         """
         with self._lock:
             if window_id not in self._open_windows:
                 return False
-            
-            # Get window reference
             window_ref = self._open_windows[window_id]
             window = window_ref()
-            
-            if window and window.winfo_exists():
+            if window is not None:
                 try:
-                    # Execute cleanup callbacks
-                    for callback in self._cleanup_callbacks.get(window_id, []):
+                    for cb in self._cleanup_callbacks.get(window_id, []):
                         try:
-                            callback()
-                        except Exception as e:
-                            logger.error(f"Cleanup callback error: {e}")
-                    
-                    # Destroy window
-                    window.destroy()
-                    logger.debug(f"Closed window: {window_id}")
-                    
-                except Exception as e:
-                    logger.error(f"Error closing window {window_id}: {e}")
+                            cb()
+                        except Exception as exc:
+                            logger.error('Cleanup callback error: %s', exc)
+                    window.close()
+                except Exception as exc:
+                    logger.error('Error closing window %s: %s', window_id, exc)
                     return False
-            
-            # Cleanup references
             self._cleanup_references(window_id)
             return True
-    
+
     def close_all_windows(self) -> int:
-        """
-        Close all managed windows.
-        
-        Returns:
-            int: Number of windows closed
-        """
-        closed_count = 0
+        """Close all managed windows and return count closed."""
+        closed = 0
         with self._lock:
-            window_ids = list(self._open_windows.keys())
-            for window_id in window_ids:
-                if self.close_window(window_id):
-                    closed_count += 1
-        
-        logger.info(f"Closed {closed_count} windows")
-        return closed_count
-    
-    def get_window(self, window_id: str) -> Optional[tk.Toplevel]:
-        """
-        Get window by ID if it still exists.
-        
-        Args:
-            window_id: Window identifier
-            
-        Returns:
-            Optional[tk.Toplevel]: Window instance or None
-        """
+            for wid in list(self._open_windows):
+                if self.close_window(wid):
+                    closed += 1
+        logger.info('Closed %d windows', closed)
+        return closed
+
+    def get_window(self, window_id: str) -> Optional[QWidget]:
+        """Return the live window for *window_id* or None."""
         with self._lock:
             if window_id not in self._open_windows:
                 return None
-            
             window = self._open_windows[window_id]()
-            if window and window.winfo_exists():
+            if window is not None:
                 return window
-            else:
-                # Window no longer exists, cleanup
-                self._cleanup_references(window_id)
-                return None
-    
+            self._cleanup_references(window_id)
+            return None
+
     def get_open_windows(self) -> List[str]:
-        """
-        Get list of currently open window IDs.
-        
-        Returns:
-            List[str]: List of active window identifiers
-        """
+        """Return IDs of currently visible windows."""
         with self._lock:
-            active_windows = []
-            for window_id, window_ref in self._open_windows.items():
-                window = window_ref()
-                if window and window.winfo_exists():
-                    active_windows.append(window_id)
+            active = []
+            for wid, ref in list(self._open_windows.items()):
+                if ref() is not None:
+                    active.append(wid)
                 else:
-                    # Cleanup orphaned references
-                    self._cleanup_references(window_id)
-            return active_windows
-    
-    def _on_window_destroyed(self, window_ref: weakref.ReferenceType) -> None:
-        """
-        Callback when window is garbage collected.
-        
-        Args:
-            window_ref: Weak reference to the destroyed window
-        """
-        # Find and cleanup the window ID
+                    self._cleanup_references(wid)
+            return active
+
+    def _on_window_destroyed(
+        self, window_ref: weakref.ReferenceType
+    ) -> None:
         with self._lock:
-            for window_id, ref in self._open_windows.items():
+            for wid, ref in list(self._open_windows.items()):
                 if ref is window_ref:
-                    self._cleanup_references(window_id)
+                    self._cleanup_references(wid)
                     break
-    
+
     def _cleanup_references(self, window_id: str) -> None:
-        """Cleanup all references for a window ID."""
         self._open_windows.pop(window_id, None)
         self._cleanup_callbacks.pop(window_id, None)
         self._window_metadata.pop(window_id, None)
-    
+
     def get_memory_stats(self) -> Dict[str, Any]:
-        """
-        Get memory usage statistics for managed windows.
-        
-        Returns:
-            Dict[str, Any]: Memory statistics
-        """
+        """Return memory statistics for managed windows."""
         with self._lock:
-            active_count = len(self.get_open_windows())
             return {
-                'total_windows': active_count,
-                'registered_windows': len(self._open_windows),
-                'cleanup_callbacks': sum(len(cbs) for cbs in
-                                         self._cleanup_callbacks.values())
+                "total_windows": len(self.get_open_windows()),
+                "registered_windows": len(self._open_windows),
+                "cleanup_callbacks": sum(
+                    len(cbs) for cbs in self._cleanup_callbacks.values()
+                ),
             }
 
 
-# Global window manager instance
 window_manager = WindowLifecycleManager()
 
 
-class BaseDialog(tk.Toplevel, ABC):
+class BaseDialog(QDialog, ABC):
+    """Base dialog with automatic lifecycle management.
+
+    Args:
+        parent: Parent widget.
+        title: Dialog title.
+        window_id: Unique id (auto-generated when None).
     """
-    Base dialog class with automatic lifecycle management.
-    
-    Provides consistent dialog behavior, automatic cleanup, and
-    memory leak prevention.
-    """
-    
-    def __init__(self, parent: tk.Widget, title: str = "",
-                 window_id: Optional[str] = None, **kwargs):
-        """
-        Initialize base dialog with lifecycle management.
-        
-        Args:
-            parent: Parent widget
-            title: Dialog title
-            window_id: Unique identifier (auto-generated if None)
-            **kwargs: Additional arguments
-        """
+
+    def __init__(
+        self,
+        parent: Optional[QWidget] = None,
+        title: str = "",
+        window_id: Optional[str] = None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(parent, **kwargs)
-        
-        self.parent = parent
+        self.setWindowTitle(title)
         self.window_id = window_id or f"{self.__class__.__name__}_{id(self)}"
-        
-        # Configure dialog
-        self.title(title)
-        self.transient(parent)
-        self.grab_set()
-        
-        # Center dialog
-        self._center_dialog()
-        
-        # Register with lifecycle manager
         window_manager.register_window(self.window_id, self)
-        
-        # Setup cleanup
-        self._setup_cleanup()
-        
-        logger.debug(f"Created dialog: {self.window_id}")
-    
-    def _center_dialog(self):
-        """Position the dialog according to user preferences."""
-        try:
-            from utils.window_positioning import position_dialog
-            position_dialog(self, self.parent, self.__class__.__name__)
-        except ImportError:
-            # Fallback to original centering if positioning module not available
-            self._fallback_center_dialog()
-    
-    def _fallback_center_dialog(self):
-        """Fallback dialog centering method."""
-        self.update_idletasks()
-        
-        # Get parent window position
-        parent_x = self.parent.winfo_rootx()
-        parent_y = self.parent.winfo_rooty()
-        parent_width = self.parent.winfo_width()
-        parent_height = self.parent.winfo_height()
-        
-        # Get dialog size
-        dialog_width = self.winfo_width()
-        dialog_height = self.winfo_height()
-        
-        # Calculate center position
-        x = parent_x + (parent_width - dialog_width) // 2
-        y = parent_y + (parent_height - dialog_height) // 2
-        
-        self.geometry(f"+{x}+{y}")
-    
-    def _setup_cleanup(self):
-        """Setup automatic cleanup handlers."""
-        # Add cleanup callback
         window_manager.add_cleanup_callback(self.window_id, self._on_cleanup)
-        
-        # Bind window events
-        self.protocol("WM_DELETE_WINDOW", self._on_close)
-        self.bind("<Destroy>", self._on_destroy)
-    
-    def _on_close(self):
-        """Handle window close event."""
-        self.destroy()
-    
-    def _on_destroy(self, event=None):
-        """Handle window destroy event."""
-        if event and event.widget is self:
-            window_manager.close_window(self.window_id)
-    
-    def _on_cleanup(self):
+
+    def _on_cleanup(self) -> None:
         """Override for custom cleanup logic."""
-        pass
-    
-    def close(self):
-        """Close the dialog."""
+
+    def close(self) -> None:  # type: ignore[override]
+        """Close the dialog via the lifecycle manager."""
         window_manager.close_window(self.window_id)
-    
+
     def show_modal(self) -> Any:
-        """
-        Show dialog modally and return result.
-        
+        """Show modally and return the dialog result.
+
         Returns:
-            Any: Dialog result
+            Any: ``self.result`` if set, else None.
         """
-        self.wait_window()
+        self.exec()
         return getattr(self, '_result', None)
 
 
 class WeakCallbackManager:
+    """Manager for weak-reference callbacks.
+
+    Ensures callbacks do not prevent garbage collection of their
+    owning objects.
+
+    Example::
+
+        wcm = WeakCallbackManager()
+        wcm.register_callback("save", obj.on_save)
+        wcm.execute_callback("save", data)
     """
-    Manager for weak reference callbacks to prevent memory leaks.
-    
-    Ensures callbacks don't prevent garbage collection of objects.
-    """
-    
-    def __init__(self):
-        self._callbacks: Dict[str, weakref.WeakMethod] = {}
-    
-    def register_callback(self, callback_id: str, callback: Callable) -> None:
-        """
-        Register a weak reference callback.
-        
+
+    def __init__(self) -> None:
+        self._callbacks: Dict[str, Any] = {}
+
+    def register_callback(
+        self, callback_id: str, callback: Callable
+    ) -> None:
+        """Register *callback* under *callback_id*.
+
         Args:
-            callback_id: Unique identifier
-            callback: Method to call
+            callback_id: Unique identifier.
+            callback: The callable to register (bound method or function).
         """
         if hasattr(callback, '__self__'):
-            # It's a bound method
             self._callbacks[callback_id] = weakref.WeakMethod(callback)
         else:
-            # It's a regular function
             self._callbacks[callback_id] = weakref.ref(callback)
-    
-    def execute_callback(self, callback_id: str, *args, **kwargs) -> bool:
-        """
-        Execute callback if target still exists.
-        
+
+    def execute_callback(
+        self, callback_id: str, *args: Any, **kwargs: Any
+    ) -> bool:
+        """Execute callback if its target is still alive.
+
         Args:
-            callback_id: Callback identifier
-            *args: Positional arguments
-            **kwargs: Keyword arguments
-            
+            callback_id: Callback identifier.
+            *args: Positional arguments.
+            **kwargs: Keyword arguments.
+
         Returns:
-            bool: True if callback was executed
+            bool: True if the callback was called.
         """
-        if callback_id not in self._callbacks:
+        ref = self._callbacks.get(callback_id)
+        if ref is None:
             return False
-        
-        callback_ref = self._callbacks[callback_id]
-        callback = callback_ref()
-        
-        if callback:
-            try:
-                callback(*args, **kwargs)
-                return True
-            except Exception as e:
-                logger.error(f"Callback execution error: {e}")
-        
-        # Cleanup expired callback
-        del self._callbacks[callback_id]
-        return False
-    
-    def cleanup_expired_callbacks(self) -> int:
-        """
-        Remove expired callbacks.
-        
-        Returns:
-            int: Number of callbacks removed
-        """
-        expired = [cid for cid, ref in self._callbacks.items()
-                   if ref() is None]
-        
-        for callback_id in expired:
+        cb = ref()
+        if cb is None:
             del self._callbacks[callback_id]
-        
+            return False
+        try:
+            cb(*args, **kwargs)
+            return True
+        except Exception as exc:
+            logger.error('Callback error: %s', exc)
+            return False
+
+    def cleanup_expired_callbacks(self) -> int:
+        """Remove expired callbacks and return count removed."""
+        expired = [cid for cid, ref in self._callbacks.items() if ref() is None]
+        for cid in expired:
+            del self._callbacks[cid]
         return len(expired)
 
 
-# Global callback manager
 weak_callback_manager = WeakCallbackManager()
 
 
-def force_gui_cleanup():
-    """
-    Force cleanup of all GUI resources.
-    
-    Should be called on application exit to ensure
-    all resources are properly released.
-    """
-    closed_count = window_manager.close_all_windows()
-    cleaned_callbacks = weak_callback_manager.cleanup_expired_callbacks()
-    
-    # Force garbage collection
+def force_gui_cleanup() -> None:
+    """Force clean-up of all GUI resources; call on app exit."""
+    closed = window_manager.close_all_windows()
+    cleaned = weak_callback_manager.cleanup_expired_callbacks()
     gc.collect()
-    
-    logger.info(f"GUI cleanup: {closed_count} windows closed, "
-               f"{cleaned_callbacks} callbacks cleaned")
+    logger.info('GUI cleanup: %d windows closed, %d callbacks cleaned', closed, cleaned)
 
 
-# Register cleanup on application exit
-import atexit
 atexit.register(force_gui_cleanup)

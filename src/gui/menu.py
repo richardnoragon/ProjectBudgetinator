@@ -1,78 +1,110 @@
 """
-Menu setup for the main window.
+Menu creation helpers for PyQt6.
+
+Provides create_menu() and setup_keyboard_shortcuts() used during the
+M8→M9 migration.  Full menu construction lives in M9.
+
+Example usage::
+
+    from gui.menu import create_menu, setup_keyboard_shortcuts
+    create_menu(window, callbacks)
+    setup_keyboard_shortcuts(window, callbacks)
 """
-import tkinter as tk
-from tkinter import ttk
+import logging
+from typing import Dict, Callable, Any
+
+from PyQt6.QtWidgets import QMainWindow, QMenuBar, QMenu
+from PyQt6.QtGui import QAction, QKeySequence
+
+logger = logging.getLogger(__name__)
 
 
-def create_menu(root, callbacks):
-    """Create the main menu bar with all menus."""
-    menubar = tk.Menu(root)
-    root.config(menu=menubar)
+def create_menu(window: QMainWindow,
+                callbacks: Dict[str, Callable]) -> QMenuBar:
+    """Build the application menu bar and attach it to *window*.
+
+    Args:
+        window: The QMainWindow that owns the menu bar.
+        callbacks: Mapping of action names to callables, e.g.::
+
+            {
+                "new": handler_new,
+                "open": handler_open,
+                "save": handler_save,
+                "exit": handler_exit,
+            }
+
+    Returns:
+        QMenuBar: The constructed menu bar.
+
+    Example::
+
+        menubar = create_menu(window, {"exit": app.quit})
+    """
+    menubar: QMenuBar = window.menuBar()
 
     # File menu
-    file_menu = tk.Menu(menubar, tearoff=0)
-    menubar.add_cascade(label="File", menu=file_menu)
-    file_menu.add_command(
-        label="New",
-        command=callbacks.get('new_file'),
-        accelerator="Ctrl+N"
-    )
-    file_menu.add_command(
-        label="Open...",
-        command=callbacks.get('open_file'),
-        accelerator="Ctrl+O"
-    )
-    file_menu.add_command(
-        label="Save",
-        command=callbacks.get('save_file'),
-        accelerator="Ctrl+S"
-    )
-    file_menu.add_command(
-        label="Save As...",
-        command=callbacks.get('save_as'),
-        accelerator="Ctrl+Shift+S"
-    )
-    file_menu.add_separator()
-    file_menu.add_command(
-        label="Batch Operations...",
-        command=callbacks.get('batch_operations'),
-        accelerator="Ctrl+B"
-    )
-    file_menu.add_separator()
-    file_menu.add_command(
-        label="Exit",
-        command=callbacks.get('exit_app'),
-        accelerator="Alt+F4"
-    )
+    file_menu: QMenu = menubar.addMenu("&File")
+    for action_name, label, shortcut in [
+        ("new", "&New", "Ctrl+N"),
+        ("open", "&Open", "Ctrl+O"),
+        ("save", "&Save", "Ctrl+S"),
+        ("exit", "E&xit", "Ctrl+Q"),
+    ]:
+        act = QAction(label, window)
+        act.setShortcut(QKeySequence(shortcut))
+        if action_name in callbacks:
+            act.triggered.connect(callbacks[action_name])
+        file_menu.addAction(act)
 
     # Project menu
-    project_menu = tk.Menu(menubar, tearoff=0)
-    menubar.add_cascade(label="Project", menu=project_menu)
-    project_menu.add_command(
-        label="Add Partner...",
-        command=callbacks.get('add_partner')
-    )
-    project_menu.add_command(
-        label="Project Settings...",
-        command=callbacks.get('project_settings')
-    )
+    project_menu: QMenu = menubar.addMenu("&Project")
+    for action_name, label in [
+        ("settings", "&Settings"),
+        ("close_project", "&Close"),
+    ]:
+        act = QAction(label, window)
+        if action_name in callbacks:
+            act.triggered.connect(callbacks[action_name])
+        project_menu.addAction(act)
 
     # Help menu
-    help_menu = tk.Menu(menubar, tearoff=0)
-    menubar.add_cascade(label="Help", menu=help_menu)
-    help_menu.add_command(
-        label="About",
-        command=callbacks.get('show_about')
-    )
+    help_menu: QMenu = menubar.addMenu("&Help")
+    for action_name, label in [
+        ("about", "&About"),
+    ]:
+        act = QAction(label, window)
+        if action_name in callbacks:
+            act.triggered.connect(callbacks[action_name])
+        help_menu.addAction(act)
 
+    logger.debug("Menu bar created")
     return menubar
 
 
-def setup_keyboard_shortcuts(root, callbacks):
-    """Set up keyboard shortcuts for menu items."""
-    root.bind('<Control-n>', lambda e: callbacks.get('new_file')())
-    root.bind('<Control-o>', lambda e: callbacks.get('open_file')())
-    root.bind('<Control-s>', lambda e: callbacks.get('save_file')())
-    root.bind('<Control-S>', lambda e: callbacks.get('save_as')())
-    root.bind('<Control-b>', lambda e: callbacks.get('batch_operations')())
+def setup_keyboard_shortcuts(window: QMainWindow,
+                              callbacks: Dict[str, Callable]) -> None:
+    """Register global keyboard shortcuts on *window*.
+
+    Args:
+        window: The QMainWindow that owns the shortcuts.
+        callbacks: Mapping of action names to callables (same format
+            as in :func:`create_menu`).
+
+    Example::
+
+        setup_keyboard_shortcuts(window, {"save": handler_save})
+    """
+    shortcut_map = {
+        "new": "Ctrl+N",
+        "open": "Ctrl+O",
+        "save": "Ctrl+S",
+        "exit": "Ctrl+Q",
+    }
+    for action_name, key_seq in shortcut_map.items():
+        if action_name in callbacks:
+            act = QAction(window)
+            act.setShortcut(QKeySequence(key_seq))
+            act.triggered.connect(callbacks[action_name])
+            window.addAction(act)
+    logger.debug("Keyboard shortcuts registered")

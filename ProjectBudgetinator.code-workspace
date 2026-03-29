@@ -23,7 +23,37 @@
 				"matchCommandLine": true
 			},
 			"git tag": true,
-			"git add": true
+			"git add": true,
+			"git commit": true,
+			"/^python -m pip install -r requirements-dev\\.txt 2>&1$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"/^python -m bumpver show 2>&1$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"/^python -m bumpver update --dry --no-commit --patch 2>&1$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"/^python run_static_analysis\\.py 2>&1 \\| Select-Object -Last 30$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"/^docker --version$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"docker pull": true,
+			"/^python -m pip install openpyxl PyQt6 argon2-cffi$/": {
+				"approve": true,
+				"matchCommandLine": true
+			},
+			"/^python -m pip freeze$/": {
+				"approve": true,
+				"matchCommandLine": true
+			}
 		}
 	}
 }

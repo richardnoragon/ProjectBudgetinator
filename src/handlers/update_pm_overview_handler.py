@@ -6,7 +6,6 @@ with formulas from partner worksheets after partner add/edit operations.
 """
 
 import datetime
-import tkinter as tk
 import re
 from typing import Dict, Any, List, Optional, Tuple, Union, TYPE_CHECKING
 

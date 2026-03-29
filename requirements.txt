@@ -1,9 +1,23 @@
-# Core dependencies for ProjectBudgetinator
-openpyxl>=3.0.0
-pandas>=1.3.0
+# Production dependencies for ProjectBudgetinator
+# Pinned under Python 3.12 (M1.5) — 2026-03-24
+# Regenerate: pip install <packages> && pip freeze | grep -v dev-only > requirements.txt
 
-# Optional dependencies for enhanced functionality
-# Uncomment if needed:
-# matplotlib>=3.5.0  # For data visualization
-# numpy>=1.21.0      # For numerical operations
-# pillow>=8.0.0      # For image handling in GUI
+# Spreadsheet I/O — sole xlsx driver (§4 Constitution)
+openpyxl==3.1.5
+et-xmlfile==2.0.0
+
+# GUI framework — sole GUI library; Tkinter fully replaced at M8 (§4 Constitution)
+PyQt6==6.10.2
+PyQt6-Qt6==6.10.2
+PyQt6-sip==13.11.1
+
+# Authentication — Argon2id password hashing (§10 Constitution; argon2-cffi only)
+argon2-cffi==25.1.0
+argon2-cffi-bindings==25.1.0
+cffi==2.0.0
+pycparser==3.0
+
+# Data analysis — RESTRICTED USE ONLY (§4 Constitution)
+# Permitted: mismatch reports and comparison logs exclusively.
+# Prohibited: file open/load, in-memory workbook state, general data processing.
+pandas==3.0.1

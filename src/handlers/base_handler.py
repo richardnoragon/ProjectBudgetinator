@@ -7,7 +7,6 @@ error handling, validation, and resource management.
 """
 
 import logging
-import tkinter as tk
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional, List, Callable
 from pathlib import Path
@@ -68,7 +67,7 @@ class BaseHandler(ABC):
     resource management across all handler modules.
     """
     
-    def __init__(self, parent_window: Optional[tk.Widget],
+    def __init__(self, parent_window: Optional['QWidget'],
                  workbook_path: Optional[str] = None):
         """
         Initialize base handler.
@@ -159,62 +158,54 @@ class BaseHandler(ABC):
             )
     
     def show_error(self, message: str, title: str = "Error") -> None:
-        """
-        Show consistent error message.
-        
+        """Show consistent error message.
+
         Args:
             message: Error message
             title: Dialog title
         """
-        if self.parent:
-            from tkinter import messagebox
-            messagebox.showerror(title, message)
+        from PyQt6.QtWidgets import QMessageBox
+        QMessageBox.critical(self.parent, title, message)
         self.logger.error(message)
     
     def show_success(self, message: str, title: str = "Success") -> None:
-        """
-        Show consistent success message.
-        
+        """Show consistent success message.
+
         Args:
             message: Success message
             title: Dialog title
         """
-        if self.parent:
-            from tkinter import messagebox
-            messagebox.showinfo(title, message)
+        from PyQt6.QtWidgets import QMessageBox
+        QMessageBox.information(self.parent, title, message)
         self.logger.info(message)
     
     def show_warning(self, message: str, title: str = "Warning") -> None:
-        """
-        Show consistent warning message.
-        
+        """Show consistent warning message.
+
         Args:
             message: Warning message
             title: Dialog title
         """
-        if self.parent:
-            from tkinter import messagebox
-            messagebox.showwarning(title, message)
+        from PyQt6.QtWidgets import QMessageBox
+        QMessageBox.warning(self.parent, title, message)
         self.logger.warning(message)
     
     def show_confirmation(self, message: str, title: str = "Confirm") -> bool:
-        """
-        Show confirmation dialog.
-        
+        """Show confirmation dialog.
+
         Args:
             message: Confirmation message
             title: Dialog title
-            
+
         Returns:
             bool: True if confirmed, False otherwise
         """
-        if self.parent:
-            from tkinter import messagebox
-            return messagebox.askyesno(title, message)
-        else:
-            # For automatic operations, log the confirmation request and return True
-            self.logger.info(f"Auto-confirmation: {message}")
-            return True
+        from PyQt6.QtWidgets import QMessageBox
+        reply = QMessageBox.question(
+            self.parent, title, message,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        return reply == QMessageBox.StandardButton.Yes
     
     def get_operation_history(self) -> List[OperationResult]:
         """
@@ -321,7 +312,7 @@ class ExcelOperationHandler(BaseHandler):
     Extends BaseHandler with Excel-specific functionality.
     """
     
-    def __init__(self, parent_window: tk.Widget, workbook_path: str):
+    def __init__(self, parent_window: Optional['QWidget'], workbook_path: str):
         """
         Initialize Excel operation handler.
         
@@ -423,7 +414,7 @@ class DialogHandler(BaseHandler):
     Provides common functionality for dialog-based handlers.
     """
     
-    def __init__(self, parent_window: tk.Widget, dialog_class: type):
+    def __init__(self, parent_window: Optional['QWidget'], dialog_class: type):
         """
         Initialize dialog handler.
         
@@ -471,7 +462,7 @@ class BatchOperationHandler(BaseHandler):
     Provides common functionality for processing multiple items.
     """
     
-    def __init__(self, parent_window: tk.Widget, items: List[Dict[str, Any]]):
+    def __init__(self, parent_window: Optional['QWidget'], items: List[Dict[str, Any]]):
         """
         Initialize batch operation handler.
         

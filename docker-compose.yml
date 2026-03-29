@@ -4,7 +4,8 @@ services:
     user: "1000:1000"
     environment:
       - ENABLE_STALE_LOCK_CHECK=false    # §6.6 / DEV-004: stale-lock feature not yet impl.
-      - PB_DEV_MODE=1                     # §7.3: dev-mode bypass; remove before Beta
+      # PB_DEV_MODE is intentionally absent from production compose.
+      # Use docker-compose.dev.yml override for development: -f docker-compose.dev.yml
     volumes:
       - ./workbooks:/app/workbooks
       - ./config:/app/config

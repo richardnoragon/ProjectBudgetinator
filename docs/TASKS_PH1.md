@@ -71,6 +71,13 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 - [ ] **M1.8** — Update `docs/OPEN_ITEMS.md`: mark "Python EOL Migration" and "Python
   Dependency Version Policy" items `[x]`.
 
+- [ ] **M1.9** — Create `docker-compose.dev.yml` (development override file per §7.3 / §4.3):
+  sets `PB_DEV_MODE=1` to bypass the template SHA-256 integrity check at startup
+  step 2 (developer convenience — never committed to the production compose file).
+  Must be listed in `.gitignore` if it contains any secrets, or committed if it
+  contains only non-secret overrides. Confirm `PB_DEV_MODE` is absent from (or
+  explicitly commented out in) the production `docker-compose.yml`.
+
 **Acceptance check**:
 - [ ] `pyproject.toml` contains `requires-python = ">=3.12"` and `target-version = ["py312"]`
 - [ ] `mypy.ini` contains `python_version = 3.12`
@@ -78,6 +85,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 - [ ] `requirements.txt` and `requirements-dev.txt` both contain versions compatible with Python 3.12
 - [ ] `docs/python312_compat_review.md` exists with compatibility findings
 - [ ] Static analysis suite completes without new Python 3.12 errors
+- [ ] `docker-compose.dev.yml` created; `PB_DEV_MODE=1` present; production `docker-compose.yml` does not expose `PB_DEV_MODE=1`
 
 ---
 
@@ -257,12 +265,23 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 - [ ] **M3.5** — Delete `src/exceptions/budget_exceptions.py` and
   `src/exceptions/database_exceptions.py` once all call sites are migrated.
 
-- [ ] **M3.6** — Mark DEV-005 `resolution_status = resolved` in `docs/deviations.md`.
+- [ ] **M3.6** — Initialise `docs/error_codes.md` (§6.5 / OPEN_ITEMS Q6.3 — must exist
+  **before the first `ERR-NNNN` code is assigned in code**):
+  - Create the file now, before exception classes receive `default_error_code` values.
+  - Table header: `code`, `description`, `trigger_condition`, `user_facing_message`, `severity`.
+  - Populate with all `default_error_code` values assigned so far in this milestone.
+  - This supersedes the creation task previously listed in M11.3; M11.3 becomes a
+    completeness-verification step only.
+  > Cross-reference: OPEN_ITEMS "5th Round — New Deferred Items" → "docs/error_codes.md
+  > Registry (Q6.3)"; DEV-015.
+
+- [ ] **M3.7** — Mark DEV-005 `resolution_status = resolved` in `docs/deviations.md`.
 
 **Acceptance check**:
 - [ ] `grep -r "budget_exceptions\|database_exceptions" src/` returns no matches
 - [ ] `from src.exceptions import WorkbookError` works from a Python REPL
 - [ ] All 9 exception classes exist and have Google-style docstrings with usage examples
+- [ ] `docs/error_codes.md` exists and contains a row for every `default_error_code` assigned in M3
 - [ ] DEV-005 marked resolved in `docs/deviations.md`
 
 ---
@@ -321,7 +340,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 ## M5 — Core Modules Skeleton (`src/core/`)
 
 **Feature branch**: `feature/core-modules`  
-**Dependency**: M3 (exception hierarchy) and M4 (ConfigReader/ConfigWriter available).  
+**Dependency**: M3 (exception hierarchy, `docs/error_codes.md` initialised) and M4 (ConfigReader/ConfigWriter available).  
 **Resolves**: DEV-009
 
 ### M5 — `src/core/heal.py`
@@ -394,12 +413,21 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 
 - [ ] **M5.10** — Mark DEV-009 `resolution_status = resolved` in `docs/deviations.md`.
 
+- [ ] **M5.11** — Document the cascade depth limit default value decision in
+  `docs/CONSTITUTION.md §5.1` and in `docs/OPEN_ITEMS.md`:
+  - Confirm the default value (`cascade_depth_limit = 5` per §4.5/TASKS) against §5.1.
+  - Update OPEN_ITEMS "Cascade Depth Limit Default Value (Q5.5)" from `[ ]` to `[x]`
+    with the resolved value.
+  > Cross-reference: OPEN_ITEMS "5th Round — New Deferred Items" → "Cascade Depth
+  > Limit Default Value (Q5.5)"; FN-2 (Ph1).
+
 **Acceptance check**:
 - [ ] `from src.core.heal import HealEvent, HealLog` imports without error
 - [ ] `MaskEngine.on_cell_commit()` returns `[]` without raising (Ph1 passthrough)
 - [ ] `MaskEngine` methods are fully typed; no `NotImplementedError`
 - [ ] `Workbook.validate_consistency()` is the sole caller of `mask_engine.validate_consistency()`
 - [ ] `App(QApplication).notify()` override uses `except BaseException:` (not `except Exception:`)
+- [ ] OPEN_ITEMS "Cascade Depth Limit Default Value (Q5.5)" marked `[x]` with resolved value
 - [ ] DEV-009 marked resolved in `docs/deviations.md`
 
 ---
@@ -409,6 +437,16 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 **Feature branch**: `feature/auth-stub`  
 **Dependency**: M5 (core modules — SecurityError path through auth must use canonical exceptions).  
 **Resolves**: DEV-010
+
+- [ ] **M6.0** — Document the auth mechanism decision from OPEN_ITEMS:
+  - OPEN_ITEMS "Auth & User Identification (Q5.4)" is `[ ]` — the decision of mechanism
+    (username + Argon2id local hash) is already implied by §10 and the Ph1 stub, but
+    the OPEN_ITEMS entry must be formally closed with a rationale comment.
+  - Update the OPEN_ITEMS "Auth & User Identification (Q5.4)" entry from `[ ]` to `[x]`
+    with note: "Decision: username + locally hashed password (Argon2id). Ph1 stub
+    returns success; full Argon2id implementation is a Ph2 deliverable."
+  > Cross-reference: OPEN_ITEMS "Architecture — Deferred Decisions" → "Auth & User
+  > Identification (Q5.4)"; §10.
 
 - [ ] **M6.1** — Commit a disposition decision for each of the 5 non-canonical
   `src/auth/` modules (`auth_manager.py`, `password_utils.py`, `profile_manager.py`,
@@ -432,6 +470,7 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 
 **Acceptance check**:
 - [ ] `from src.auth import perform_mfa_if_enabled` works; calling it returns success without raising
+- [ ] OPEN_ITEMS "Auth & User Identification (Q5.4)" marked `[x]` with resolution note
 - [ ] Disposition decision is documented in a commit message or deviation entry
 - [ ] DEV-010 updated in `docs/deviations.md`
 
@@ -631,7 +670,20 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 
 - [ ] **M9.13** — Document the exact step sequences for both Welcome and Welcome Back
   variants in `docs/OPEN_ITEMS.md` (§9 mandate: must be documented before Ph1 gate).
-  Update the relevant OPEN_ITEMS entry from `[ ]` to `[x]` once documented.
+  Update OPEN_ITEMS "Greeting Screen Welcome / Welcome Back Step Sequences (§9)"
+  from `[ ]` to `[x]` once documented.
+  > Cross-reference: OPEN_ITEMS "Ph1 Deliverables — Pending Creation" → "Greeting
+  > Screen Welcome / Welcome Back Step Sequences (§9)".
+
+- [ ] **M9.14** — Implement the Help menu with definitive content (§9.1 — gate blocker
+  before Alpha release): replace the current placeholder Help text (Title: "Hub",
+  Subheading: "Attention needed", Body: "Help menu") with the final content.
+  The Help window must be a **non-modal, independent top-level pop-up** — not embedded
+  in the main window. Content format and location are developer's choice; document
+  the final location in OPEN_ITEMS.
+  Update OPEN_ITEMS "Definitive Help Menu Content (§9.1)" from `[ ]` to `[x]`.
+  > Cross-reference: OPEN_ITEMS "Ph1 Deliverables — Pending Creation" → "Definitive
+  > Help Menu Content (§9.1) — Required Before Alpha Release".
 
 **Acceptance check**:
 - [ ] Startup checklist shows all 8 steps (✅/⚠️/❌)
@@ -639,7 +691,8 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 - [ ] `ENABLE_STALE_LOCK_CHECK` is present in `docker-compose.yml`
 - [ ] Username collection is embedded within the startup checklist screen (not a modal)
 - [ ] Summary line shows warning/recovery counts
-- [ ] Greeting screen step sequences are documented in `docs/OPEN_ITEMS.md`
+- [ ] Greeting screen step sequences are documented in `docs/OPEN_ITEMS.md` (OPEN_ITEMS entry marked `[x]`)
+- [ ] Help menu contains definitive content (non-modal top-level pop-up, no placeholder text)
 - [ ] No `import tkinter` in any startup-related module
 
 ---
@@ -736,15 +789,16 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
   At minimum: `partner_id`, `acronym`, `name` for partner; `wp_id`, `name`, `partner_ids`
   for work package. Must be normative (validators must reference this schema).
 
-- [ ] **M11.3** — Create `docs/error_codes.md` (§6.5 mandate):
-  - Table header: `code`, `description`, `trigger_condition`, `user_facing_message`, `severity`
-  - Populate with all `ERR-NNNN` codes assigned during M3–M10 (collect from each
-    exception class's `default_error_code` and any code-level usages)
+- [ ] **M11.3** — Verify and complete `docs/error_codes.md` (§6.5 mandate — file was
+  initialised in M3.6; this step ensures it is complete after all implementation
+  milestones M3–M10 are done):
   - Verify completeness by running:
     ```
     grep -r "ERR-[0-9]" src/ scripts/ | grep -oP "ERR-\d+" | sort -u
     ```
-  - Every code found in the grep must have a corresponding registry entry
+  - Every code found in the grep must have a corresponding registry entry.
+  - Add any codes assigned during M4–M10 that are not yet registered.
+  - Mark OPEN_ITEMS "docs/error_codes.md Registry (Q6.3)" `[x]` once verified complete.
 
 - [ ] **M11.4** — Create `docs/template_packaging_guide.md` (§7.3 mandate):
   - Documents: the workbook checksum cell address (`ProjectBudgetinator!B2`)
@@ -761,14 +815,57 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
   Confirm exact versions are available on PyPI before committing. Annotate any
   GPLv3 packages with `# GPLv3 — internal use only` comment (§14.4).
 
-- [ ] **M11.6** — Mark DEV-015 `resolution_status = resolved` in `docs/deviations.md`.
+- [ ] **M11.6** — Document and resolve (or formally defer) the onboarding flow design
+  (OPEN_ITEMS "Onboarding Flow (Q3.1) — remaining details"):
+  - Define the welcome screen → directory creation → first template selection sequence.
+  - Define skip/defer behaviour (can the user postpone onboarding?).
+  - Add an `onboarding` module reference to the `src/` architecture tree in §5
+    (if a new module is needed) or document that it is handled within `main_window.py`.
+  - Update OPEN_ITEMS "Onboarding Flow (Q3.1)" remaining `[ ]` to `[x]` once resolved,
+    or create a new DEV entry if deferred.
+  > Cross-reference: OPEN_ITEMS "Architecture — Deferred Decisions" → "Onboarding
+  > Flow (Q3.1)".
+
+- [ ] **M11.7** — Document and resolve (or formally defer) template rules authorship
+  (OPEN_ITEMS "Template Rules — Who Creates Them? (Q3.2)"):
+  - Confirm one of the three options: developer only, admin power-user tool, or
+    declarative YAML/JSON config parsed at runtime.
+  - Document the decision in §5 / §P-3 of the Constitution.
+  - Update OPEN_ITEMS "Template Rules — Who Creates Them? (Q3.2)" from `[ ]` to `[x]`.
+  > Cross-reference: OPEN_ITEMS "Architecture — Deferred Decisions" → "Template
+  > Rules — Who Creates Them? (Q3.2)".
+
+- [ ] **M11.8** — Document and resolve the template sentinel TTL and polling interval
+  (OPEN_ITEMS "Template Sentinel TTL and Polling Interval (§2.1)"):
+  - Set explicit numeric values (TTL in seconds, polling interval in seconds).
+  - Update §2.1 of the Constitution with the resolved values.
+  - Update OPEN_ITEMS entry from `[ ]` to `[x]` with the resolved values.
+  > Cross-reference: OPEN_ITEMS "Deferred Decisions — Newly Tracked (2026-03-23)" →
+  > "Template Sentinel TTL and Polling Interval (§2.1)".
+
+- [ ] **M11.9** — Document the `scripts/init.py` status (§7.3 / §5 / FN-3 (Ph1)):
+  - If `scripts/init.py` is implemented in Ph1: ensure it creates admin/dev accounts,
+    host directories, and correct permissions; document it as a §7.3 deliverable.
+  - If NOT implemented in Ph1: create a new `docs/deviations.md` entry recording
+    the deferral (as required by FN-3). Update FN-3 status in TASKS_PH1 Fleeting Notes.
+  > Cross-reference: OPEN_ITEMS "Architecture — Deferred Decisions" → "First-Run
+  > CLI Setup Script (Q5.2 / Q7.3)"; FN-3 (Ph1).
+
+- [ ] **M11.10** — Mark DEV-015 `resolution_status = resolved` in `docs/deviations.md`
+  (all five absent files from DEV-015 description must exist: `docs/default_template_spec.md`,
+  `docs/specs/partner_wp_schema.json`, `docs/template_packaging_guide.md`,
+  `src/core/heal.py`, `requirements-build.txt`).
 
 **Acceptance check**:
 - [ ] `docs/default_template_spec.md` exists and does not contradict §2.1/§2.2a
 - [ ] `docs/specs/partner_wp_schema.json` exists and is valid JSON Schema
-- [ ] `docs/error_codes.md` exists; every `ERR-NNNN` code in the codebase has a registry entry
+- [ ] `docs/error_codes.md` complete; every `ERR-NNNN` code in the codebase has a registry entry
 - [ ] `docs/template_packaging_guide.md` exists with checksum cell address documented
 - [ ] `requirements-build.txt` exists with PyInstaller and Briefcase pinned
+- [ ] Onboarding flow design resolved or formally deferred (OPEN_ITEMS updated)
+- [ ] Template rules authorship decision documented in §5/§P-3 (OPEN_ITEMS updated)
+- [ ] Template sentinel TTL and polling interval set and committed to Constitution §2.1
+- [ ] `scripts/init.py` implemented or deferral deviation entry created (FN-3 resolved)
 - [ ] DEV-015 marked resolved in `docs/deviations.md`
 
 ---
@@ -794,6 +891,8 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
   choose between TigerVNC, x11vnc, or Xvfb+x11vnc. Add the chosen VNC server
   installation commands to the `Dockerfile`. Update the OPEN_ITEMS entry:
   "VNC Implementation Stack (Q7.1)" from `[ ]` to `[x]`.
+  > Cross-reference: OPEN_ITEMS "5th Round — New Deferred Items" → "VNC Implementation
+  > Stack (Q7.1)"; FN-1 (Ph1).
 
 - [ ] **M12.4** — Verify `.dockerignore` explicitly excludes `src/devtools.py`
   so that the production image does not contain it.
@@ -804,6 +903,19 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
   ```
   Confirm the application starts (PyQt6 window via VNC), step 5 is INTENTIONALLY
   SKIPPED, and there are no Python import errors.
+
+- [ ] **M12.5b** — Implement the template packaging tool `tools/package_template.py`
+  (§7.3 / OPEN_ITEMS "Template Packaging Q7.4/Q7.5"):
+  - Computes SHA-256 of the template `.xlsx` file.
+  - Writes the digest to `_TemplateMetadata!A1`.
+  - Archives the previous template package to `/app/templates/archive/`.
+  - Writes `template_update.sentinel`.
+  - Use of this script is documented in `docs/template_packaging_guide.md` (M11.4).
+  Update OPEN_ITEMS "Template Packaging (Q7.4/Q7.5)" and "Template Checksum vs
+  Save-Cycle (Q7.5)" entries from `[ ]` to `[x]` once implemented and the
+  save-cycle design is confirmed.
+  > Cross-reference: OPEN_ITEMS "Docker Environment — Deferred" → "Template
+  > Packaging (Q7.4/Q7.5)" and "Template Checksum vs Save-Cycle (Q7.5)".
 
 - [ ] **M12.6** — Run the G-8 production import test **inside the Docker container**
   (no `devtools.py`): confirm every `src/` module imports without `ImportError`.
@@ -818,9 +930,11 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 
 **Acceptance check**:
 - [ ] `Dockerfile` `FROM` line pins `python:3.12-slim` by SHA-256 digest
-- [ ] VNC stack is installed in Dockerfile; decision documented in OPEN_ITEMS
+- [ ] VNC stack is installed in Dockerfile; decision documented in OPEN_ITEMS (entry marked `[x]`)
 - [ ] `.dockerignore` lists `src/devtools.py` (or `devtools.py` under a path pattern)
 - [ ] `docker compose up --build` completes without error
+- [ ] `tools/package_template.py` exists and is documented in `docs/template_packaging_guide.md`
+- [ ] OPEN_ITEMS "Template Packaging (Q7.4/Q7.5)" and "Template Checksum vs Save-Cycle (Q7.5)" marked `[x]`
 - [ ] G-8 production import test passes: no `ImportError` from any `src/` module in production image
 
 ---
@@ -870,6 +984,23 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
   - Displays as **⚠️ INTENTIONALLY SKIPPED**
   - `ENABLE_STALE_LOCK_CHECK` is defined in `docker-compose.yml` (value: `false` or empty)
 
+- [ ] **M13.5b** — Push `develop` branch to `origin/develop` before the `develop` →
+  `master` merge:
+  ```
+  git push origin develop
+  ```
+  This is a one-way action — confirm before executing. Ensures all M1–M12 feature
+  branch work is visible on the remote before the gate merge.
+
+- [ ] **M13.5c** — Define the post-Ph1 formal self-review checklist (OPEN_ITEMS
+  "Self-Review Process (Q6.1) — Post-Ph1"):
+  - Draft a formal AI-assisted checklist to replace the free-form pre-Ph1 review.
+  - Commit the checklist as `docs/review_checklist.md` (or amend §6.1 of the
+    Constitution with the checklist inline).
+  - Update OPEN_ITEMS "Self-Review Process (Q6.1)" post-Ph1 `[ ]` item to `[x]`.
+  > Cross-reference: OPEN_ITEMS "Development Process — Partially Resolved" →
+  > "Self-Review Process (Q6.1) — Post-Ph1".
+
 - [ ] **M13.6** — Re-run all milestone acceptance checks (deviations summary):
 
   | DEV | Description | Expected status |
@@ -916,7 +1047,26 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 - [ ] **M13.12** — Update `docs/deviations.md` footer: set `Last updated` to today's date.
 
 - [ ] **M13.13** — Update `docs/OPEN_ITEMS.md` footer: set `Last updated` to today's date;
-  mark any resolved Ph1 items `[x]`.
+  confirm all of the following Ph1-gate items are marked `[x]`:
+  - "Python EOL Migration (Q4.1 / Q7.1)" ← M1.8
+  - "Python Dependency Version Policy (Q4.3 / Q4.1)" ← M1.8
+  - "docs/error_codes.md Registry (Q6.3)" ← M11.3
+  - "docs/default_template_spec.md" ← M11.1
+  - "Partner / Work-Package JSON Schema (§2.3)" ← M11.2
+  - "HealEvent Class and `src/core/heal.py` (§8.4)" ← M5.1
+  - "`requirements-build.txt` (§14.2)" ← M11.5
+  - "Greeting Screen Welcome / Welcome Back Step Sequences (§9)" ← M9.13
+  - "Definitive Help Menu Content (§9.1)" ← M9.14
+  - "Cascade Depth Limit Default Value (Q5.5)" ← M5.11
+  - "VNC Implementation Stack (Q7.1)" ← M12.3
+  - "Template Packaging (Q7.4/Q7.5)" ← M12.5b
+  - "Template Checksum vs Save-Cycle (Q7.5)" ← M12.5b
+  - "Template Sentinel TTL and Polling Interval (§2.1)" ← M11.8
+  - "Auth & User Identification (Q5.4)" ← M6.0
+  - "Template Rules — Who Creates Them? (Q3.2)" ← M11.7
+  - "Onboarding Flow (Q3.1) remaining details" ← M11.6
+  - "Self-Review Process (Q6.1) Post-Ph1" ← M13.5c
+  Items deferred to Ph2+ must have a corresponding new deviation or OPEN_ITEMS entry.
 
 - [ ] **M13.14** — Update `docs/IMPLEMENTATION_PLAN_PH1.md` header `Plan status` to:
   `COMPLETE — Ph1 gate **PASSED** (v0.1.0-alpha.2 — <date>)`
@@ -927,6 +1077,9 @@ Mark items `[x]` as you complete them. Do **not** skip acceptance criteria check
 - [ ] `pytest --cov=src --cov-branch` reports ≥ 80% branch coverage
 - [ ] All G-1 through G-8 criteria are PASS (verified in M13.7)
 - [ ] `docs/deviations.md` and `docs/OPEN_ITEMS.md` footers are current
+- [ ] All Ph1-level OPEN_ITEMS entries confirmed `[x]` (see M13.13 checklist above)
+- [ ] `develop` pushed to `origin/develop` (M13.5b)
+- [ ] Post-Ph1 self-review checklist committed (M13.5c)
 - [ ] `src/version.py` contains `__version__ = "0.1.0-alpha.2"`
 
 ---
@@ -984,13 +1137,57 @@ Resolve or defer each before M13 gate.)*
 
 | ID | Note | Discovered | Status |
 |----|------|-----------|--------|
-| FN-1 (Ph1) | VNC stack decision (Q7.1) must be made and committed by M12.3 | 2026-03-24 | Open |
-| FN-2 (Ph1) | Cascade depth limit default value (5) committed at M5.7 via `defaults.py` `cascade_depth_limit` key | 2026-03-24 | Open |
-| FN-3 (Ph1) | `scripts/init.py` (first-run CLI setup) is a §7.3 mandate but not gating Ph1 — if not implemented in Ph1, log as a deviation | 2026-03-24 | Open |
+| FN-1 (Ph1) | VNC stack decision (Q7.1) must be made and committed by M12.3 — cross-reference M12.3, OPEN_ITEMS "VNC Implementation Stack (Q7.1)" | 2026-03-24 | Open |
+| FN-2 (Ph1) | Cascade depth limit default value (5) — committed via `defaults.py` `cascade_depth_limit` key in M4.1; decision formally documented in M5.11 | 2026-03-24 | Open |
+| FN-3 (Ph1) | `scripts/init.py` (first-run CLI setup) is a §7.3 mandate — implement in Ph1 OR log as a deviation (M11.9) | 2026-03-24 | Open |
+| FN-4 (Ph1) | Help menu definitive content required before Alpha release (§9.1) — task M9.14; OPEN_ITEMS "Definitive Help Menu Content (§9.1)" | 2026-03-24 | Open |
+| FN-5 (Ph1) | Heartbeat mechanism for instance registration liveness (§1/§6.6) — not a Ph1 gate criterion; track in OPEN_ITEMS; implement before activating DEV-004 stale-lock detection | 2026-03-24 | Open |
+| FN-6 (Ph1) | `registered_email` in-app admin flow (§10) — UI location TBD; not a Ph1 gate criterion; must be resolved before calling §10 complete | 2026-03-24 | Open |
+| FN-7 (Ph1) | CVE scanning tool (Trivy recommended) must be configured before Beta; not a Ph1 gate criterion; add to Ph2 OPEN_ITEMS after Ph1 gate | 2026-03-24 | Open |
 
 ---
 
 *Last updated: 2026-03-24 (Ph0 gate passed; Ph1 work begins on `develop` branch)*  
 *Governed by: `docs/CONSTITUTION.md` v0.1.0-alpha.1*  
 *Source plan: `docs/IMPLEMENTATION_PLAN_PH1.md`*  
-*Cross-referenced: `docs/deviations.md` (DEV-001 through DEV-015), `docs/OPEN_ITEMS.md` ("🔴 HIGH PRIORITY — Resolve Before Ph1 Gate", "Architecture Gaps — Identified 2026-03-23", "Ph1 Deliverables — Pending Creation")*
+*Cross-referenced: `docs/deviations.md` (DEV-001 through DEV-015), `docs/OPEN_ITEMS.md` ("🔴 HIGH PRIORITY — Resolve Before Ph1 Gate", "Architecture Gaps — Identified 2026-03-23", "Ph1 Deliverables — Pending Creation", "5th Round — New Deferred Items", "Architecture — Deferred Decisions", "Docker Environment — Deferred", "Development Process — Partially Resolved")*
+
+### OPEN_ITEMS Resolution Mapping
+
+The table below maps each `[ ]` open item in `docs/OPEN_ITEMS.md` that must be resolved
+**at or before the Ph1 gate** to the TASKS_PH1 task that resolves it.
+
+| OPEN_ITEMS entry | Resolving task | Ph1 gate blocker? |
+|---|---|---|
+| Python EOL Migration (Q4.1 / Q7.1) | M1.8 | Yes — G-1 |
+| Python Dependency Version Policy (Q4.3 / Q4.1) | M1.8 | Yes — G-1 |
+| Tkinter → PyQt6 full migration | M8.1–M8.10 | Yes — G-3, G-8 |
+| Remove `src/utils/window_positioning.py` | M8.2 | Yes — G-1 |
+| Remove `src/gui/position_preferences.py` | M8.3 | Yes — G-1 |
+| Remove `src/core/data_model.py` if present | M8.5 | Yes — G-1 |
+| Dockerfile Build Checksum Implementation (Q7.4) | M12.2 | Yes — G-3 |
+| Template Packaging (Q7.4 / Q7.5) | M12.5b | Yes — G-1 |
+| Template Checksum vs Save-Cycle (Q7.5) | M12.5b | Yes — G-1 |
+| Template Sentinel TTL and Polling Interval (§2.1) | M11.8 | Yes — G-1 |
+| Default Template Specification (§2.1) | M11.1 | Yes — G-1, DEV-015 |
+| Partner / Work-Package JSON Schema (§2.3) | M11.2 | Yes — G-1, DEV-015 |
+| HealEvent Class `src/core/heal.py` (§8.4) | M5.1–M5.2 | Yes — G-1, DEV-015 |
+| `requirements-build.txt` (§14.2) | M11.5 | Yes — G-1, DEV-015 |
+| Greeting Screen step sequences (§9) | M9.13 | Yes — G-7 |
+| Definitive Help Menu Content (§9.1) | M9.14 | Yes — Alpha blocker |
+| `docs/error_codes.md` Registry (Q6.3) | M3.6 (init) + M11.3 (verify) | Yes — G-6 |
+| Cascade Depth Limit Default Value (Q5.5) | M5.11 | Yes — G-1 |
+| Auth & User Identification (Q5.4) | M6.0 | Yes — G-1 |
+| VNC Implementation Stack (Q7.1) | M12.3 | Yes — G-3 |
+| Template Rules — Who Creates Them? (Q3.2) | M11.7 | Yes — G-1, §2.1 |
+| Onboarding Flow (Q3.1) remaining details | M11.6 | Yes — G-1 |
+| Self-Review Process (Q6.1) Post-Ph1 | M13.5c | Yes — Ph1 gate deliverable |
+| Technology Stack Table — Latest vs Pinned (Q4.1) | M1.5 (re-pin) + Constitution update | Yes — G-1 |
+| Heartbeat mechanism for instance liveness (§1/§6.6) | FN-5 (Ph1) — not a Ph1 gate blocker | No — Ph2+ |
+| `registered_email` in-app admin flow (§10) | FN-6 (Ph1) — not a Ph1 gate blocker | No — Ph2+ |
+| CVE Scanning Tool — TBD | FN-7 (Ph1) — before Beta | No — Pre-Beta |
+| Admin vs Dev Account Permissions (Q8.3) | FN — not a Ph1 gate blocker | No — Ph2 |
+| MFA / Token Authentication (Q10.1) | FN — not a Ph1 gate blocker | No — Ph3 |
+| Performance Benchmarks (§12) | FN — Ph2 gate criterion | No — Ph2 gate |
+| GDPR Checklist Document (§12) | FN — Ph3 deliverable | No — Ph3 |
+| Ph2 Sub-Phase Breakdown (§12) | After Ph1 gate tag | No — Ph1/Ph2 boundary |

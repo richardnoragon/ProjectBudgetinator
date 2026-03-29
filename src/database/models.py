@@ -7,11 +7,12 @@ from typing import Dict, Any, Optional
 from dataclasses import dataclass, asdict
 
 from ..exceptions import (
+    # helpers kept until M7 (src/database/ migration milestone)
     DateTimeParsingError,
     JSONProcessingError,
     safe_datetime_parse,
     safe_json_loads,
-    safe_json_dumps
+    safe_json_dumps,
 )
 
 
