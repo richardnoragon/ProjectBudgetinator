@@ -190,7 +190,7 @@ class StructuredLogger:
         self.logger = logging.getLogger(name)
         self.name = name
     
-    def _log_with_context(self, level: str, msg: str, **kwargs):
+    def _log_with_context(self, level: str, msg: str, *args, **kwargs):
         """Log message with context information."""
         extra_context = {
             'operation_id': operation_id.get(),
@@ -206,27 +206,27 @@ class StructuredLogger:
         
         # Log the message
         log_method = getattr(self.logger, level.lower())
-        log_method(msg, extra=extra)
+        log_method(msg, *args, extra=extra)
     
-    def debug(self, msg: str, **kwargs):
+    def debug(self, msg: str, *args, **kwargs):
         """Log debug message with context."""
-        self._log_with_context('DEBUG', msg, **kwargs)
+        self._log_with_context('DEBUG', msg, *args, **kwargs)
     
-    def info(self, msg: str, **kwargs):
+    def info(self, msg: str, *args, **kwargs):
         """Log info message with context."""
-        self._log_with_context('INFO', msg, **kwargs)
+        self._log_with_context('INFO', msg, *args, **kwargs)
     
-    def warning(self, msg: str, **kwargs):
+    def warning(self, msg: str, *args, **kwargs):
         """Log warning message with context."""
-        self._log_with_context('WARNING', msg, **kwargs)
+        self._log_with_context('WARNING', msg, *args, **kwargs)
     
-    def error(self, msg: str, **kwargs):
+    def error(self, msg: str, *args, **kwargs):
         """Log error message with context."""
-        self._log_with_context('ERROR', msg, **kwargs)
+        self._log_with_context('ERROR', msg, *args, **kwargs)
     
-    def critical(self, msg: str, **kwargs):
+    def critical(self, msg: str, *args, **kwargs):
         """Log critical message with context."""
-        self._log_with_context('CRITICAL', msg, **kwargs)
+        self._log_with_context('CRITICAL', msg, *args, **kwargs)
     
     def exception(self, msg: str, **kwargs):
         """Log exception with context and traceback."""
