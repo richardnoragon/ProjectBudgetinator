@@ -19,7 +19,7 @@ flake8==7.3.0
 bandit==1.9.4
 
 # Formatting
-black==26.3.1
+black==26.10.1
 isort==8.0.1
 
 # Versioning tool
